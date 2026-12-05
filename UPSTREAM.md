@@ -30,8 +30,9 @@
 ## Open items
 
 - Confirm the Maven group (`io.github.magma` is a placeholder) and the public repository URL.
-- `release.yml` publishes to Fabric infrastructure and `checkVersion` reads `maven.fabricmc.net`.
-  Must be disabled or retargeted before any release.
+- `release.yml`: the publish job is disabled (`if: ${{ false }}`) and the workflow is kept for future
+  Magma Core publishing. `checkVersion` in `build.gradle` still reads Fabric's Maven metadata and must be
+  retargeted before any release.
 - `manage_issues.yml` uses FabricMC action scripts; review before enabling on the fork.
 - The `minecraft/minecraft-test` module targets Minecraft 1.20.2, not 26.2. Compatibility
   with 26.2 is not verified.

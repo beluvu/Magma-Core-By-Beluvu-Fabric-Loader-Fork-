@@ -6,6 +6,9 @@ permissions:
 
 jobs:
   build:
+    # Magma Core: publishing to Fabric infrastructure is disabled. Re-enable only after
+    # Magma Core's own Maven and signing targets are configured (see UPSTREAM.md).
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/setup-java@v3
