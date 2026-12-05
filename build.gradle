@@ -21,7 +21,7 @@ plugins {
 }
 
 base {
-	archivesName = "fabric-loader"
+	archivesName = "beluvu-core"
 }
 
 def ENV = System.getenv()
@@ -223,7 +223,7 @@ tasks.register('fatJar', ShadowJar) {
 	outputs.upToDateWhen { false }
 }
 
-File proguardTmpFile = file("build/tmp/fabric-loader-${version}.jar")
+File proguardTmpFile = file("build/tmp/beluvu-core-${version}.jar")
 
 import proguard.gradle.ProGuardTask
 
@@ -354,7 +354,7 @@ tasks.withType(GenerateModuleMetadata) {
 	enabled = false
 }
 
-File signedJar = file("build/libs/fabric-loader-${version}-signed.jar")
+File signedJar = file("build/libs/beluvu-core-${version}-signed.jar")
 
 remoteSign {
 	requestUrl = ENV.SIGNING_SERVER

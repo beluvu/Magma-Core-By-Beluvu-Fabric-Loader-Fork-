@@ -20,6 +20,8 @@
 !/README.md
 !/settings.gradle
 !/proguard.conf
+!/NOTICE
+!/UPSTREAM.md
 
 !/minecraft
 !/junit
