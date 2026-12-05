@@ -1,10 +1,10 @@
-# Beluvu Core
+# Magma Core
 
-Beluvu Core is a fork of the [Fabric Loader](https://github.com/FabricMC/fabric-loader)
-mod loading component, maintained as part of the Beluvu project.
+Magma Core is a fork of the [Fabric Loader](https://github.com/FabricMC/fabric-loader)
+mod loading component. It is an independent fork.
 
 **Status: stage 1 (fork bootstrap).** This stage only renames the build identity
-(Maven group `io.github.beluvu`, artifact `beluvu-core`) and adds project
+(Maven group `io.github.magma`, artifact `magma-core`) and adds project
 documentation and CI wiring. The mod loading mechanism, the `net.fabricmc.*`
 Java packages and runtime compatibility with existing Fabric mods are
 unchanged. No compatibility is claimed until it has been verified.
@@ -17,7 +17,7 @@ unchanged. No compatibility is claimed until it has been verified.
   (`Revert ASM 9.11 update & bump version (#1184)`), recorded in [UPSTREAM.md](UPSTREAM.md)
 - Git history from upstream is preserved in this repository.
 
-Fabric Loader is the work of the FabricMC contributors. Beluvu Core is a derivative
+Fabric Loader is the work of the FabricMC contributors. Magma Core is a derivative
 work and does not claim to be an original implementation. Copyright notices and
 attribution in the source files are retained as they are; see [NOTICE](NOTICE).
 
@@ -30,15 +30,15 @@ artifact and uses a JDK 21/25 toolchain elsewhere).
 ./gradlew build
 ```
 
-Artifacts are written to `build/libs/`, for example `beluvu-core-<version>.jar`.
+Artifacts are written to `build/libs/`, for example `magma-core-<version>.jar`.
 
 ## Coordinates
 
 | Field          | Value                                   |
 |----------------|-----------------------------------------|
-| Maven group    | `io.github.beluvu` (placeholder, see UPSTREAM.md) |
-| Artifact       | `beluvu-core`                           |
-| Version        | `0.20.1-beluvu.1` (planned; see UPSTREAM.md) |
+| Maven group    | `io.github.magma` (placeholder, see UPSTREAM.md) |
+| Artifact       | `magma-core`                           |
+| Version        | `0.20.1-magma.1` (planned; see UPSTREAM.md) |
 
 ## License
 

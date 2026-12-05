@@ -12,7 +12,7 @@ plugins {
 	id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-rootProject.name='beluvu-core'
+rootProject.name='magma-core'
 
 if (!JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_21)) {
 	throw new UnsupportedOperationException("Fabric Loader requires Java 21+ to build.")
