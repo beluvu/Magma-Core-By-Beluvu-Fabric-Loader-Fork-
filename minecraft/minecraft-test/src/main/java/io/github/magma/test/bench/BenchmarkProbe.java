@@ -16,6 +16,7 @@
 
 package io.github.magma.test.bench;
 
+import java.io.File;
 import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryMXBean;
 
@@ -32,12 +33,32 @@ import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
 public final class BenchmarkProbe implements PreLaunchEntrypoint, ClientModInitializer {
 	@Override
 	public void onPreLaunch() {
+		reportEnvironment();
 		report("prelaunch");
 	}
 
 	@Override
 	public void onInitializeClient() {
 		report("client_init");
+	}
+
+	/**
+	 * Stage 11: one line with the game JVM settings, so that the Magma and upstream runs can be checked for identical
+	 * Java, heap, processors and JVM arguments. The -Xlog:gc path differs per run and is normalised.
+	 */
+	private static void reportEnvironment() {
+		StringBuilder jvmArgs = new StringBuilder();
+		for (String arg : ManagementFactory.getRuntimeMXBean().getInputArguments()) {
+			if (jvmArgs.length() > 0) jvmArgs.append(' ');
+			jvmArgs.append(arg.startsWith("-Xlog:") ? "-Xlog:gc" : arg);
+		}
+		long maxHeapMb = Runtime.getRuntime().maxMemory() / (1024L * 1024L);
+		int classPathEntries = System.getProperty("java.class.path").split(File.pathSeparator).length;
+		System.out.println("BENCH: env java=" + System.getProperty("java.version")
+				+ " processors=" + Runtime.getRuntime().availableProcessors()
+				+ " max_heap_mb=" + maxHeapMb
+				+ " classpath_entries=" + classPathEntries
+				+ " jvm_args=" + jvmArgs);
 	}
 
 	private static void report(String phase) {
