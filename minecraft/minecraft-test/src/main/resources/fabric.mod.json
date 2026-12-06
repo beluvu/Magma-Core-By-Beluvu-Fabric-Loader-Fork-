@@ -12,6 +12,12 @@
   "entrypoints": {
     "main": [
       "net.fabricmc.minecraft.test.TestEntrypoint"
+    ],
+    "preLaunch": [
+      "io.github.magma.test.smoke.MagmaRuntimeSmoke"
+    ],
+    "client": [
+      "io.github.magma.test.smoke.MagmaRuntimeSmoke"
     ]
   }
 }

@@ -20,6 +20,9 @@ dependencies {
 	implementation project(":minecraft")
 	implementation project(":minecraft").sourceSets.main.output
 	implementation project(":").sourceSets.main.output
+	// The loader's bridge references the Magma API, so the dev classpath needs it as well;
+	// the runtime smoke test also compiles against it.
+	implementation project(":magma-api")
 
 	// Required for mixin annotation processor
 	annotationProcessor "org.ow2.asm:asm:${project.asm_version}"

@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.magma.api.Magma;
 import io.github.magma.api.MagmaEnvironment;
@@ -45,21 +46,40 @@ public final class MagmaBridge implements MagmaProvider {
 	private MagmaBridge() {
 	}
 
+	private static final Object INSTALL_LOCK = new Object();
+	private static final AtomicBoolean READY_FIRED = new AtomicBoolean(false);
+
 	/**
-	 * Installs the bridge. Safe to call more than once; only the first call has an effect.
+	 * Installs the bridge. Safe to call more than once and from several threads; only the first call has an effect.
 	 */
 	public static void install() {
-		if (!Magma.isAvailable()) {
-			Magma.install(new MagmaBridge());
+		synchronized (INSTALL_LOCK) {
+			if (!Magma.isAvailable()) {
+				Magma.install(new MagmaBridge());
+			}
 		}
 	}
 
 	/**
 	 * Posts {@link LoaderReadyEvent}. Called by {@code Knot} after all {@code preLaunch} entrypoints ran.
-	 * Listener failures are isolated by the bus and logged there; they never stop the game from starting.
+	 * Only the first call posts the event. Listener failures are isolated by the bus and logged there;
+	 * they never stop the game from starting.
 	 */
 	public static void fireLoaderReady() {
+		if (!claimLoaderReady()) {
+			return;
+		}
+
 		Magma.getEventBus().post(new LoaderReadyEvent(modInfos()));
+	}
+
+	/**
+	 * Marks the loader-ready event as sent.
+	 *
+	 * @return true for the first caller only
+	 */
+	static boolean claimLoaderReady() {
+		return READY_FIRED.compareAndSet(false, true);
 	}
 
 	@Override
