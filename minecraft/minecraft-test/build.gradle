@@ -107,3 +107,9 @@ tasks.register('runProductionAutoTestClient', net.fabricmc.loom.task.prod.Client
 	jvmArgs.add("-Dfabric.autoTest")
 	programArgs.add("nogui")
 }
+// Benchmark only: GC log of the game JVM, enabled by -Pbenchmark.gclog=<file>. Without the property nothing changes.
+if (project.hasProperty('benchmark.gclog')) {
+	tasks.named('runProductionAutoTestClient') {
+		jvmArgs.add("-Xlog:gc:file=${project.property('benchmark.gclog')}:time,uptime")
+	}
+}

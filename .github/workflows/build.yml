@@ -108,3 +108,28 @@ jobs:
           path: |
             client-test.log
             upstream-client.log
+
+  # Stage 9: performance baseline. Runs only when the commit message contains [benchmark]. Five alternating runs of
+  # Magma Core and upstream Fabric Loader on the same test client; run 1 is cold, runs 2..5 are warm.
+  benchmark:
+    if: contains(github.event.head_commit.message, '[benchmark]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: FabricMC/fabric-loader
+          ref: cb9523bc29ef775c50b6aef5e43bc56927cd8e67
+          path: upstream
+      - uses: actions/setup-java@v3
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+      - name: Run alternating benchmark (magma vs upstream)
+        run: bash tools/benchmark/run-suite.sh upstream benchmark-results 5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Benchmark results
+          path: benchmark-results/

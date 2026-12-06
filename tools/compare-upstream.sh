@@ -8,38 +8,8 @@ set -euo pipefail
 UPSTREAM="${1:?usage: compare-upstream.sh <upstream-dir> <magma-client-log>}"
 MAGMA_LOG="${2:?usage: compare-upstream.sh <upstream-dir> <magma-client-log>}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-MT="$UPSTREAM/minecraft/minecraft-test"
 
-python3 - "$UPSTREAM" <<'PY'
-import sys, json, shutil, pathlib
-up = pathlib.Path(sys.argv[1])
-mt = up / "minecraft/minecraft-test"
-root = pathlib.Path.cwd()
-
-gradle = (mt / "build.gradle").read_text(encoding="utf-8")
-repos_old = "repositories {\n\tmavenCentral()\n}"
-assert gradle.count(repos_old) == 1, "upstream repositories block changed; patch needs an update"
-gradle = gradle.replace(repos_old,
-    "repositories {\n\tmavenCentral()\n"
-    "\tmaven {\n\t\tname = \"TerraformersMC\"\n\t\turl = \"https://maven.terraformersmc.com/releases/\"\n\t}\n"
-    "\tmaven {\n\t\tname = \"FabricMC\"\n\t\turl = \"https://maven.fabricmc.net/\"\n\t}\n}")
-mods_old = 'productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:0.89.3+1.20.2:testmod"'
-assert gradle.count(mods_old) == 1, "upstream mods block changed"
-gradle = gradle.replace(mods_old, mods_old + '\n\tproductionRuntimeMods "com.terraformersmc:modmenu:7.2.2"\n'
-                                   '\tproductionRuntimeMods "net.fabricmc:fabric-language-kotlin:1.10.20+kotlin.1.9.24"')
-(mt / "build.gradle").write_text(gradle, encoding="utf-8")
-
-src = root / "minecraft/minecraft-test/src/main/java/io/github/magma/test/thirdparty/ThirdPartyCheck.java"
-dst = mt / "src/main/java/io/github/magma/test/thirdparty/ThirdPartyCheck.java"
-dst.parent.mkdir(parents=True, exist_ok=True)
-shutil.copy(src, dst)
-
-meta_path = mt / "src/main/resources/fabric.mod.json"
-meta = json.loads(meta_path.read_text(encoding="utf-8"))
-meta.setdefault("entrypoints", {})["client"] = ["io.github.magma.test.thirdparty.ThirdPartyCheck"]
-meta_path.write_text(json.dumps(meta, indent="  ") + "\n", encoding="utf-8")
-print("upstream minecraft-test patched for the comparison")
-PY
+python3 "$ROOT/tools/patch-upstream-testclient.py" "$UPSTREAM" "$ROOT"
 
 (cd "$UPSTREAM" && ./gradlew :minecraft:minecraft-test:runProductionAutoTestClient --stacktrace --warning-mode=fail 2>&1 | tee "$ROOT/upstream-client.log")
 
