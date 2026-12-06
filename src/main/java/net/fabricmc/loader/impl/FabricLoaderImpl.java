@@ -298,7 +298,6 @@ public final class FabricLoaderImpl extends net.fabricmc.loader.FabricLoader {
 		// add mods
 
 		long addModsStart = StartupProfiler.begin();
-
 		for (ModCandidateImpl mod : modCandidates) {
 			if (!mod.hasPath() && !mod.isBuiltin()) {
 				try {
@@ -428,7 +427,15 @@ public final class FabricLoaderImpl extends net.fabricmc.loader.FabricLoader {
 
 		for (EntrypointContainer<T> container : entrypoints) {
 			try {
-				invoker.accept(container.getEntrypoint());
+				long instantiateStart = StartupProfiler.begin();
+				T entrypoint = container.getEntrypoint();
+
+				if (StartupProfiler.ENABLED) StartupProfiler.phase("entry." + key + "." + container.getDefinition() + ".instantiate", instantiateStart);
+
+				long invokeStart = StartupProfiler.begin();
+				invoker.accept(entrypoint);
+
+				if (StartupProfiler.ENABLED) StartupProfiler.phase("entry." + key + "." + container.getDefinition() + ".invoke", invokeStart);
 			} catch (Throwable t) {
 				exception = ExceptionUtil.gatherExceptions(t,
 						exception,

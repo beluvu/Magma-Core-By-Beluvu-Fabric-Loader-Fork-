@@ -129,21 +129,28 @@ public final class Knot extends FabricLauncherBase {
 		if (unsupported != null) Log.warn(LogCategory.KNOT, "Knot does not support wildcard class path entries: %s - the game may not load properly!", String.join(", ", unsupported));
 		if (missing != null) Log.warn(LogCategory.KNOT, "Class path entries reference missing files: %s - the game may not load properly!", String.join(", ", missing));
 
+		StartupProfiler.phase("knot.pre_load.setup", preLoadStart);
+
+		long lookupStart = StartupProfiler.begin();
 		provider = createGameProvider(args);
 		Log.finishBuiltinConfig();
 		Log.info(LogCategory.GAME_PROVIDER, "Loading %s %s with Fabric Loader %s", provider.getGameName(), provider.getRawGameVersion(), FabricLoaderImpl.VERSION);
+		StartupProfiler.phase("knot.game_provider_lookup", lookupStart);
 
 		// Setup classloader
+		long classLoaderStart = StartupProfiler.begin();
 		// TODO: Provide KnotCompatibilityClassLoader in non-exclusive-Fabric pre-1.13 environments?
 		boolean useCompatibility = provider.requiresUrlClassLoader() || SystemProperties.isSet(SystemProperties.USE_COMPAT_CL);
 		classLoader = KnotClassLoaderInterface.create(useCompatibility, isDevelopment(), envType, provider);
 		ClassLoader cl = classLoader.getClassLoader();
 		Thread.currentThread().setContextClassLoader(cl);
+		StartupProfiler.phase("knot.classloader_creation", classLoaderStart);
 
 		FabricLoaderImpl loader = FabricLoaderImpl.INSTANCE;
+		long providerInitStart = StartupProfiler.begin();
 		loader.setGameProvider(provider);
 		provider.initialize(this);
-		StartupProfiler.phase("knot.pre_load", preLoadStart);
+		StartupProfiler.phase("knot.provider_initialize", providerInitStart);
 
 		loader.load();
 
@@ -151,18 +158,23 @@ public final class Knot extends FabricLauncherBase {
 		loader.freeze();
 		StartupProfiler.phase("knot.freeze", freezeStart);
 
-		long postFreezeStart = StartupProfiler.begin();
-
+		long tweakersStart = StartupProfiler.begin();
 		FabricLoaderImpl.INSTANCE.loadClassTweakers();
+		StartupProfiler.phase("knot.class_tweakers", tweakersStart);
 
+		long mixinStart = StartupProfiler.begin();
 		FabricMixinBootstrap.init(getEnvironmentType(), loader);
 		FabricLauncherBase.finishMixinBootstrapping();
+		StartupProfiler.phase("knot.mixin_bootstrap", mixinStart);
 
+		long transformersStart = StartupProfiler.begin();
 		classLoader.initializeTransformers();
+		StartupProfiler.phase("knot.transformers", transformersStart);
 
+		long unlockStart = StartupProfiler.begin();
 		provider.unlockClassPath(this);
 		unlocked = true;
-		StartupProfiler.phase("knot.post_freeze", postFreezeStart);
+		StartupProfiler.phase("knot.unlock_classpath", unlockStart);
 
 		long preLaunchStart = StartupProfiler.begin();
 

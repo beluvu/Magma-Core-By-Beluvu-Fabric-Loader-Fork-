@@ -29,7 +29,7 @@ import java.lang.management.ManagementFactory;
  */
 public final class StartupProfiler {
 	/** Read once; the JIT removes the disabled branches. */
-	static final boolean ENABLED = Boolean.getBoolean("magma.benchmark.startup");
+	public static final boolean ENABLED = Boolean.getBoolean("magma.benchmark.startup");
 
 	private StartupProfiler() {
 	}

@@ -1,19 +1,17 @@
 #!/usr/bin/env bash
-# Stage 9/10: one client run of a variant. Usage: run-once.sh <variant> <project-dir> <run-index> <out-dir> <magma-root>
-# Run index 0 is the cold run of a variant; 1..N are warm runs. Writes <out>/<variant>-<run>.{log,csv,gc.log}, plus
-# <out>/startup-<variant>-<run>.csv with the Stage 10 loader phases when profiling was on.
-# Variants "magma*" get -Pbenchmark.startup=true (loader phase profiling) except "magma-plain", which is the control run
-# with profiling off. Exit status is the Gradle status.
+# Stage 9/10/11: one client run of a variant. Usage: run-once.sh <variant> <project-dir> <run-index> <out-dir> <magma-root>
+# Run index 0 is the cold run of a variant; 1..N are warm runs. Writes <out>/<variant>-<run>.{log,csv,gc.log} and
+# <out>/startup-<variant>-<run>.csv (long format, see extract-startup.py). Loader profiling is on for every variant
+# except "*-plain", which is the control run with profiling off. Exit status is the Gradle status.
 set -uo pipefail
 VARIANT="$1"; DIR="$2"; RUN="$3"; OUT="$(realpath -m "$4")"; ROOT="$5"
 mkdir -p "$OUT"
 GC="$OUT/$VARIANT-$RUN.gc.log"
 rm -f "$GC"
 
-STARTUP=()
+STARTUP=("-Pbenchmark.startup=true")
 case "$VARIANT" in
-	magma-plain) ;;
-	magma*) STARTUP=("-Pbenchmark.startup=true") ;;
+	*-plain) STARTUP=() ;;
 esac
 
 (cd "$DIR" && ./gradlew :minecraft:minecraft-test:runProductionAutoTestClient --stacktrace --warning-mode=fail \

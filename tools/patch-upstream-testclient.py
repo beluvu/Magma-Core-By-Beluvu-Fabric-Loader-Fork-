@@ -24,6 +24,11 @@ gradle += ("\n// Benchmark only: GC log of the game JVM, enabled by -Pbenchmark.
            "\ttasks.named('runProductionAutoTestClient') {\n"
            "\t\tjvmArgs.add(\"-Xlog:gc:file=${project.property('benchmark.gclog')}:time,uptime\")\n"
            "\t}\n}\n")
+gradle += ("\n// Stage 11 benchmark only: loader phase profiling, enabled by -Pbenchmark.startup=true.\n"
+           "if (project.hasProperty('benchmark.startup')) {\n"
+           "\ttasks.named('runProductionAutoTestClient') {\n"
+           "\t\tjvmArgs.add('-Dmagma.benchmark.startup=true')\n"
+           "\t}\n}\n")
 (mt / "build.gradle").write_text(gradle, encoding="utf-8")
 
 for rel in ["io/github/magma/test/thirdparty/ThirdPartyCheck.java", "io/github/magma/test/bench/BenchmarkProbe.java"]:
@@ -38,4 +43,10 @@ entry = meta.setdefault("entrypoints", {})
 entry["client"] = ["io.github.magma.test.thirdparty.ThirdPartyCheck", "io.github.magma.test.bench.BenchmarkProbe"]
 entry["preLaunch"] = ["io.github.magma.test.bench.BenchmarkProbe"]
 meta_path.write_text(json.dumps(meta, indent="  ") + "\n", encoding="utf-8")
+# Stage 11: the same startup timing probes as Magma Core (no behaviour change; see startup_probes.py)
+import importlib.util
+spec = importlib.util.spec_from_file_location("startup_probes", root / "tools/benchmark/startup_probes.py")
+probes = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(probes)
+probes.apply(up, root / "src/main/java/net/fabricmc/loader/impl/magma/StartupProfiler.java")
 print("upstream minecraft-test patched")

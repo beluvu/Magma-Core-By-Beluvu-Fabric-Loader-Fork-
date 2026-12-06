@@ -211,7 +211,9 @@ public class ModResolver {
 			Log.warn(LogCategory.RESOLUTION, "Warnings were found!%s", warnings);
 		}
 
+		long suggestionsStart = StartupProfiler.begin();
 		String suggestions = ResultAnalyzer.gatherSuggestions(uniqueSelectedMods, selectedMods, envDisabledMods);
+		StartupProfiler.phase("magma.suggestions", suggestionsStart);
 
 		if (suggestions != null) {
 			Log.info(LogCategory.RESOLUTION, "Suggestions (informational, not applied):%s", suggestions);
