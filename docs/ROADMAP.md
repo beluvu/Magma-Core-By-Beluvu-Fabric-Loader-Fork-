@@ -9,9 +9,10 @@
 |---|---|---|
 | 1. Fork bootstrap | Форк, атрибуция, координаты, CI, отключение publish | Готов, PR #1 открыт, не смержен |
 | 2. Архитектура | Аудит, документация, проектирование API и совместимости | В работе (ветка `magma/stage2-architecture`) |
-| 3a. Magma API v0 | `magma-api`, мост, `LoaderReadyEvent`, тесты, документация | Реализовано локально; CI не проверен |
+| 3a. Magma API v0 | `magma-api`, мост, `LoaderReadyEvent`, тесты, документация | Реализовано; CI зелёный; интеграция проверена в клиенте (этап 5) |
 | 3b. Отчёт о разрешении | `magma-report.json` без изменения решений | Не начат |
-| 4. Решение по `CONFLICTS` | Выбор: только отчёт, или кодирование в SAT | Не начат, решение за владельцем проекта |
+| 4. Решение по `CONFLICTS` | Диагностика `CONFLICTS`, `RECOMMENDS`, `SUGGESTS` | Выполнено: `CONFLICTS` остаётся мягким (вариант A), см. `DEPENDENCY_SYSTEM.md` |
+| 5r. Runtime-интеграция API | Проверка API в настоящем клиенте, smoke-мод | Выполнено (CI `client_test`), см. `ARCHITECTURE.md` §9 |
 | 5. Magma API v0 | Реализация `io.github.magma.api` (отчёты, метаданные) | Не начат |
 | 6. Тесты совместимости | R1–R4, parity-тесты, корпус модов | Не начат |
 | 7. Minecraft 26.2 | Game provider и smoke-тест (R6) | Не начат |
@@ -46,8 +47,20 @@
   через shim JUnit API; настоящий JUnit и Gradle — в CI.
 - [x] Сторонний проект компилируется и работает против jar (с `--release 8`), в двух режимах.
 - [x] Документация: `API_DESIGN.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `API_USAGE.md`.
-- [ ] CI: сборка, checkstyle, spotless, тесты JUnit.
-- [ ] Интеграция в полный загрузчик (`preLaunch` и `LoaderReadyEvent`): не проверено.
+- [x] CI: сборка, checkstyle, spotless, тесты JUnit (этап 3, коммит `c580437`).
+- [x] Интеграция в полный загрузчик (`preLaunch` и `LoaderReadyEvent`): проверено в клиенте (этап 5, маркер
+  `MAGMA_RUNTIME_SMOKE: PASSED` в `client_test`).
+
+## Этап 5r — runtime-интеграция Magma API (выполнено)
+
+- [x] Фактический порядок: установка провайдера в `load()`, событие после `preLaunch`, ровно один раз.
+- [x] Однократная отправка `LoaderReadyEvent` и потокобезопасная установка моста (тесты `MagmaBridgeTest`).
+- [x] Тестовый мод на публичном API, проверка в настоящем клиенте.
+- [x] Обычные Fabric-моды загружаются (93 мода, включая `fabric-api`).
+- [x] Исправлен classpath dev-запуска `minecraft-test` (явная зависимость на `magma-api`).
+- [ ] Dev-запуск через `runClient`, серверное окружение, Minecraft 26.2: не проверено.
+- [ ] Публикация `magma-api` в Maven Local (`:magma-api:publishToMavenLocal`): в CI не запускалась, не
+  подтверждена.
 
 ## Этап 3b — отчёт о разрешении
 

@@ -158,8 +158,8 @@ Knot.main -> FabricLoaderImpl.load()
 
 | Место | Изменение | Почему безопасно |
 |---|---|---|
-| `FabricLoaderImpl.load()` | вызов `MagmaBridge.install()` в начале | установка идемпотентна; ничего не меняет в discovery и resolution |
-| `Knot`, после успешного `preLaunch` | вызов `MagmaBridge.fireLoaderReady()` | выполняется только при успешном `preLaunch`; ошибки слушателей изолированы шиной |
+| `FabricLoaderImpl.load()` | вызов `MagmaBridge.install()` в начале | установка идемпотентна и потокобезопасна (этап 5); ничего не меняет в discovery и resolution |
+| `Knot`, после успешного `preLaunch` | вызов `MagmaBridge.fireLoaderReady()` | событие отправляется ровно один раз (этап 5); выполняется только при успешном `preLaunch`; ошибки слушателей изолированы шиной |
 | `build.gradle`, `settings.gradle` | подпроект и зависимость | новый модуль, существующие задачи не меняются |
 
 Мост (`MagmaBridge`) не хранит состояние: каждый запрос читает `FabricLoaderImpl` в момент вызова.
@@ -167,3 +167,57 @@ Knot.main -> FabricLoaderImpl.load()
 
 Особенности лицензирования: `magma-api` — новый код с собственным заголовком (`magma-api/HEADER`), он не
 приписан FabricMC. `MagmaBridge` тоже новый и исключён из проверки заголовка `HEADER` корня (см. `build.gradle`).
+
+### 9.1 Фактический жизненный цикл API
+
+Порядок ниже выведен из кода (`Knot.launch`, `FabricLoaderImpl.load`, `MagmaBridge`) и подтверждён в настоящем
+клиенте (раздел 9.2).
+
+| Шаг | Что происходит | Что доступно модам |
+|---|---|---|
+| 0 | JVM стартует, `Magma` не инициализирован | `Magma.isAvailable()` = false; `Magma.getLogger` пишет в `java.util.logging`; `Magma.getEnvironment()` бросает `IllegalStateException`; шина событий работает |
+| 1 | `Knot.launch` → `FabricLoaderImpl.load()` → `MagmaBridge.install()` | `Magma.isAvailable()` = true; логгер и информация о модах отвечают загрузчиком |
+| 2 | `setup()`: discovery, resolution; `freeze()`; mixin bootstrap; `unlockClassPath` | те же возможности; состав модов уже известен |
+| 3 | `preLaunch`-entrypoints | моды могут подписаться на `LoaderReadyEvent` |
+| 4 | `MagmaBridge.fireLoaderReady()` (один раз, см. `claimLoaderReady`) | `LoaderReadyEvent` доставляется подписчикам в порядке подписки |
+| 5 | Инициализация игры, `client`/`main`-entrypoints | обычная работа API |
+
+Свойства, которые следуют из порядка:
+
+- Подписка, сделанная до установки провайдера, не теряется: шина `Magma.getEventBus()` одна и та же до и после.
+- `LoaderReadyEvent` не может быть отправлено раньше установки: `fireLoaderReady` вызывается после `load()`.
+- Если `preLaunch` падает, `fireLoaderReady` не вызывается, и запуск прерывается ошибкой Fabric.
+- Исключение одного слушателя логируется шиной и не мешает следующим слушателям (проверено в клиенте).
+
+Чего в API нет: метода `Magma.get()`. Все операции — статические методы класса `Magma`.
+
+### 9.2 Результаты runtime-проверки (этап 5)
+
+Проверено в настоящем клиенте Minecraft 1.20.2 в CI, задача `client_test`
+(`runProductionAutoTestClient`), run `47615369448`, коммит `91fc9ce`:
+
+- Тестовый мод `io.github.magma.test.smoke.MagmaRuntimeSmoke` (только публичный API) записал в лог
+  `[magma-smoke] MAGMA_RUNTIME_SMOKE: PASSED (events=1, mods=93, environment=CLIENT, development=false)`.
+- Проверки мода: установка провайдера до `preLaunch`; `Magma.getEnvironment()` = CLIENT; `LoaderReadyEvent`
+  доставлено ровно один раз и после `preLaunch`; при доставке `Magma.isAvailable()` = true; собственный мод
+  присутствует в списке модов и в `getModInfo`.
+- Изоляция слушателей: перед рабочим слушателем зарегистрирован слушатель, который намеренно падает. В логе
+  есть его ошибка (`intentional isolation probe failure`), после неё рабочий слушатель отработал.
+- Совместимость: игра загрузила 93 мода, включая `fabric-api 0.89.3+1.20.2`; падений нет.
+- Скрипт CI дополнительно требует маркер `MAGMA_RUNTIME_SMOKE: PASSED` в логе, иначе шаг падает.
+
+Не проверено в настоящем Minecraft (и поэтому не записано как результат):
+
+- dev-запуск через `runClient` (здесь `development=true`); сборка classpath для него исправлена в этапе 5,
+  но сам запуск в CI не выполняется;
+- серверное окружение (`SERVER`);
+- Minecraft 26.2;
+- загрузка сторонних модов, кроме набора, который поставляет `fabric-api` testmod.
+
+### 9.3 Исправленный дефект classpath
+
+До этапа 5 модуль `minecraft-test` подключал корень только через `project(":").sourceSets.main.output`. Этот
+вариант не тянет транзитивную зависимость `magma-api`, а `MagmaBridge` ссылается на её классы. В CI игра
+работала, потому что задача `runProductionAutoTestClient` берёт в качестве загрузчика `finalJar`, куда `fatJar`
+включает `magma-api`. Но dev-запуск модуля через IDE падал бы. Исправлено явной зависимостью
+`implementation project(":magma-api")` в `minecraft/minecraft-test/build.gradle`.
