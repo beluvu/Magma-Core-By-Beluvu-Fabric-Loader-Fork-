@@ -25,6 +25,7 @@ import io.github.magma.api.MagmaModInfo;
 import io.github.magma.api.event.LoaderReadyEvent;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
 
 /**
@@ -118,6 +119,36 @@ public final class MagmaRuntimeSmoke implements PreLaunchEntrypoint, ClientModIn
 			failures.add("getModInfo did not find own mod");
 		}
 
+		// Magma must see exactly the mods that Fabric Loader loaded; a mismatch would mean the bridge is wrong.
+		FabricLoader loader = FabricLoader.getInstance();
+		int loaderMods = loader.getAllMods().size();
+
+		if (Magma.getMods().size() != loaderMods) {
+			failures.add("Magma sees " + Magma.getMods().size() + " mods, Fabric Loader has " + loaderMods);
+		}
+
+		// Ordinary Fabric API mods work next to Magma and are visible through its facade.
+		if (!loader.isModLoaded("fabric-api")) {
+			failures.add("fabric-api is not loaded");
+		}
+
+		if (!Magma.getModInfo("fabric-api").isPresent()) {
+			failures.add("getModInfo did not find fabric-api");
+		}
+
+		long fabricModules = loader.getAllMods().stream()
+				.filter(mod -> mod.getMetadata().getId().startsWith("fabric-"))
+				.count();
+
+		if (fabricModules < 2) {
+			failures.add("expected several fabric-* modules, found " + fabricModules);
+		}
+
+		// magma-api is a library inside the loader, not a Fabric mod. Mods must not depend on it as a mod id.
+		if (loader.getModContainer("magma-api").isPresent()) {
+			failures.add("magma-api is listed as a Fabric mod");
+		}
+
 		if (readyModCount == 0) {
 			failures.add("LoaderReadyEvent carried no mods");
 		}
@@ -126,7 +157,7 @@ public final class MagmaRuntimeSmoke implements PreLaunchEntrypoint, ClientModIn
 			throw new IllegalStateException(MARKER + ": FAILED " + failures);
 		}
 
-		Magma.getLogger("magma-smoke").info("%s: PASSED (events=%d, mods=%d, environment=%s, development=%s)",
-				MARKER, readyEvents, readyModCount, environment.getType(), environment.isDevelopment());
+		Magma.getLogger("magma-smoke").info("%s: PASSED (events=%d, mods=%d, fabricModules=%d, environment=%s, development=%s)",
+				MARKER, readyEvents, readyModCount, fabricModules, environment.getType(), environment.isDevelopment());
 	}
 }
