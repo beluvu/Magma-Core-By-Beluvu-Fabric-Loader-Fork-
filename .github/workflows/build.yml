@@ -38,6 +38,8 @@ jobs:
       - name: Check Magma runtime smoke test
         # the smoke mod fails the game on any broken check; this also requires that it actually ran
         run: 'grep -q "MAGMA_RUNTIME_SMOKE: PASSED" client-test.log'
+      - name: Check third-party mods (Stage 8)
+        run: bash tools/check-third-party.sh client-test.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -62,8 +64,6 @@ jobs:
         run: bash tools/check-consumer.sh
       - name: Verify finalJar composition
         run: bash tools/verify-finaljar.sh
-      - name: List third-party mod versions (Stage 8 discovery)
-        run: bash tools/list-third-party-versions.sh
 
   # Stage 6: two clean builds of magma-api must produce identical SHA-256 hashes. Only magma-api
   # is checked; finalJar and the root project are not claimed reproducible by this job.

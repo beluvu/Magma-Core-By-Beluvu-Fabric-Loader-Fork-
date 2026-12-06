@@ -11,6 +11,15 @@ def minecraft_version = "1.20.2"
 
 repositories {
 	mavenCentral()
+	// Third-party test mods (Stage 8) are published here; see docs/THIRD_PARTY_TESTING.md.
+	maven {
+		name = "TerraformersMC"
+		url = "https://maven.terraformersmc.com/releases/"
+	}
+	maven {
+		name = "FabricMC"
+		url = "https://maven.fabricmc.net/"
+	}
 }
 
 dependencies {
@@ -79,6 +88,10 @@ dependencies {
 	// Use Fabric's auto client test
 	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:0.89.3+1.20.2"
 	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:0.89.3+1.20.2:testmod"
+
+	// Third-party mods (Stage 8). Exact versions; licenses and Minecraft ranges are in docs/THIRD_PARTY_TESTING.md.
+	productionRuntimeMods "com.terraformersmc:modmenu:7.2.2"
+	productionRuntimeMods "net.fabricmc:fabric-language-kotlin:1.10.20+kotlin.1.9.24"
 }
 
 def loaderJarTask = project(":").tasks.finalJar
