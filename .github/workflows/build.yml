@@ -40,6 +40,9 @@ jobs:
         run: 'grep -q "MAGMA_RUNTIME_SMOKE: PASSED" client-test.log'
       - name: Check third-party mods (Stage 8)
         run: bash tools/check-third-party.sh client-test.log
+      - name: Check no startup profiling output without profiling (Stage 10)
+        # the normal run must print no loader phase markers; profiling is off unless -Dmagma.benchmark.startup=true
+        run: python3 tools/benchmark/check-profiling-neutral.py --plain client-test.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -44,6 +44,7 @@ import net.fabricmc.loader.impl.game.GameProvider;
 import net.fabricmc.loader.impl.launch.FabricLauncherBase;
 import net.fabricmc.loader.impl.launch.FabricMixinBootstrap;
 import net.fabricmc.loader.impl.magma.MagmaIntegration;
+import net.fabricmc.loader.impl.magma.StartupProfiler;
 import net.fabricmc.loader.impl.util.LoaderUtil;
 import net.fabricmc.loader.impl.util.SystemProperties;
 import net.fabricmc.loader.impl.util.UrlUtil;
@@ -81,6 +82,8 @@ public final class Knot extends FabricLauncherBase {
 	}
 
 	public ClassLoader init(String[] args) {
+		StartupProfiler.marker("init_begin");
+		long preLoadStart = StartupProfiler.begin();
 		setProperties(properties);
 
 		// configure fabric vars
@@ -140,8 +143,15 @@ public final class Knot extends FabricLauncherBase {
 		FabricLoaderImpl loader = FabricLoaderImpl.INSTANCE;
 		loader.setGameProvider(provider);
 		provider.initialize(this);
+		StartupProfiler.phase("knot.pre_load", preLoadStart);
+
 		loader.load();
+
+		long freezeStart = StartupProfiler.begin();
 		loader.freeze();
+		StartupProfiler.phase("knot.freeze", freezeStart);
+
+		long postFreezeStart = StartupProfiler.begin();
 
 		FabricLoaderImpl.INSTANCE.loadClassTweakers();
 
@@ -152,12 +162,17 @@ public final class Knot extends FabricLauncherBase {
 
 		provider.unlockClassPath(this);
 		unlocked = true;
+		StartupProfiler.phase("knot.post_freeze", postFreezeStart);
+
+		long preLaunchStart = StartupProfiler.begin();
 
 		try {
 			loader.invokeEntrypoints("preLaunch", PreLaunchEntrypoint.class, PreLaunchEntrypoint::onPreLaunch);
 		} catch (RuntimeException e) {
 			throw FormattedException.ofLocalized("exception.initializerFailure", e);
 		}
+
+		StartupProfiler.phase("knot.prelaunch_entrypoints", preLaunchStart);
 
 		MagmaIntegration.fireLoaderReady();
 

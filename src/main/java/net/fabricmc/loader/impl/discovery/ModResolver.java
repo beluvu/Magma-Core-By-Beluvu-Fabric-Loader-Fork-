@@ -37,6 +37,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.metadata.ModDependency;
 import net.fabricmc.loader.api.metadata.ModDependency.Kind;
 import net.fabricmc.loader.impl.discovery.ModSolver.InactiveReason;
+import net.fabricmc.loader.impl.magma.StartupProfiler;
 import net.fabricmc.loader.impl.metadata.ModDependencyImpl;
 import net.fabricmc.loader.impl.util.log.Log;
 import net.fabricmc.loader.impl.util.log.LogCategory;
@@ -118,12 +119,16 @@ public class ModResolver {
 
 		ModSolver.Result result;
 
+		long solverStart = StartupProfiler.begin();
+
 		try {
 			result = ModSolver.solve(allModsSorted, modsById,
 					selectedMods, uniqueSelectedMods);
 		} catch (ContradictionException | TimeoutException e) {
 			throw new ModResolutionException("Solving failed", e);
 		}
+
+		StartupProfiler.phase("resolution.solver", solverStart);
 
 		if (!result.success) {
 			Log.warn(LogCategory.RESOLUTION, "Mod resolution failed");

@@ -113,3 +113,10 @@ if (project.hasProperty('benchmark.gclog')) {
 		jvmArgs.add("-Xlog:gc:file=${project.property('benchmark.gclog')}:time,uptime")
 	}
 }
+
+// Stage 10 benchmark only: loader phase profiling, enabled by -Pbenchmark.startup=true. Off by default.
+if (project.hasProperty('benchmark.startup')) {
+	tasks.named('runProductionAutoTestClient') {
+		jvmArgs.add('-Dmagma.benchmark.startup=true')
+	}
+}

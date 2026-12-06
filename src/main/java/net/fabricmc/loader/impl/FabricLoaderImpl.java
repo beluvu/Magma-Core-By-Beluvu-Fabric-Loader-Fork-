@@ -60,6 +60,7 @@ import net.fabricmc.loader.impl.launch.FabricLauncherBase;
 import net.fabricmc.loader.impl.launch.MappingConfiguration;
 import net.fabricmc.loader.impl.launch.knot.Knot;
 import net.fabricmc.loader.impl.magma.MagmaIntegration;
+import net.fabricmc.loader.impl.magma.StartupProfiler;
 import net.fabricmc.loader.impl.metadata.DependencyOverrides;
 import net.fabricmc.loader.impl.metadata.EntrypointMetadata;
 import net.fabricmc.loader.impl.metadata.LoaderModMetadata;
@@ -201,7 +202,9 @@ public final class FabricLoaderImpl extends net.fabricmc.loader.FabricLoader {
 		if (provider == null) throw new IllegalStateException("game provider not set");
 		if (frozen) throw new IllegalStateException("Frozen - cannot load additional mods!");
 
+		long bridgeStart = StartupProfiler.begin();
 		MagmaIntegration.installBridge();
+		StartupProfiler.phase("magma.bridge_install", bridgeStart);
 
 		try {
 			setup();
@@ -215,6 +218,7 @@ public final class FabricLoaderImpl extends net.fabricmc.loader.FabricLoader {
 	}
 
 	private void setup() throws ModResolutionException {
+		long discoveryStart = StartupProfiler.begin();
 		boolean remapRegularMods = isDevelopmentEnvironment();
 		VersionOverrides versionOverrides = new VersionOverrides();
 		DependencyOverrides depOverrides = dependencyOverrides = new DependencyOverrides(configDir);
@@ -228,6 +232,7 @@ public final class FabricLoaderImpl extends net.fabricmc.loader.FabricLoader {
 
 		Map<String, Set<ModCandidateImpl>> envDisabledMods = new HashMap<>();
 		modCandidates = discoverer.discoverMods(this, envDisabledMods);
+		StartupProfiler.phase("discovery", discoveryStart);
 
 		// dump version and dependency overrides info
 
@@ -241,8 +246,11 @@ public final class FabricLoaderImpl extends net.fabricmc.loader.FabricLoader {
 
 		// resolve mods
 
+		long resolutionStart = StartupProfiler.begin();
 		modCandidates = ModResolver.resolve(modCandidates, getEnvironmentType(), envDisabledMods);
+		StartupProfiler.phase("resolution", resolutionStart);
 
+		long prepareStart = StartupProfiler.begin();
 		dumpModList(modCandidates);
 		dumpNonFabricMods(discoverer.getNonFabricMods());
 
@@ -285,7 +293,11 @@ public final class FabricLoaderImpl extends net.fabricmc.loader.FabricLoader {
 			}
 		}
 
+		StartupProfiler.phase("setup.prepare", prepareStart);
+
 		// add mods
+
+		long addModsStart = StartupProfiler.begin();
 
 		for (ModCandidateImpl mod : modCandidates) {
 			if (!mod.hasPath() && !mod.isBuiltin()) {
@@ -298,6 +310,8 @@ public final class FabricLoaderImpl extends net.fabricmc.loader.FabricLoader {
 
 			addMod(mod);
 		}
+
+		StartupProfiler.phase("setup.add_mods", addModsStart);
 
 		modCandidates = null;
 	}
