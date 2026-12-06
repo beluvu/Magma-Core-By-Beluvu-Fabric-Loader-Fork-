@@ -1,0 +1,36 @@
+// Consumes io.github.magma:magma-api from Maven Local only. No Fabric, no Magma Core sources.
+plugins {
+	id 'java'
+	id 'application'
+}
+
+repositories {
+	mavenLocal()
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_1_8
+	targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+dependencies {
+	implementation 'io.github.magma:magma-api:0.1.0-SNAPSHOT'
+}
+
+application {
+	mainClass = 'consumer.Main'
+}
+
+// Fails unless the resolved runtime classpath is exactly magma-api. This is what shows the consumer
+// does not pull in net.fabricmc.* internals or any other transitive dependency.
+tasks.register('verifyClasspath') {
+	doLast {
+		def ids = configurations.runtimeClasspath.incoming.artifacts.resolvedArtifacts.get()
+				.collect { it.id.componentIdentifier.displayName }
+		println "RESOLVED: ${ids}"
+		if (ids != ['io.github.magma:magma-api:0.1.0-SNAPSHOT']) {
+			throw new GradleException("Unexpected consumer classpath: ${ids}")
+		}
+		println 'CLASSPATH_OK'
+	}
+}

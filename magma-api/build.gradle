@@ -1,11 +1,14 @@
 // Magma API: a standalone, dependency-free library that mods compile against.
 // The loader (root project) implements it at runtime; see MagmaBridge.
 
+apply plugin: 'maven-publish'
+
 base {
 	archivesName = "magma-api"
 }
 
-version = rootProject.version
+// The API has its own version. It is not the Fabric Loader version, which the root project uses.
+version = project.magma_api_version
 group = rootProject.group
 
 repositories {
@@ -36,10 +39,56 @@ test {
 	useJUnitPlatform()
 }
 
+// Same archive settings as the root project, so the API jars are reproducible too.
+tasks.withType(AbstractArchiveTask).configureEach {
+	preserveFileTimestamps = false
+	reproducibleFileOrder = true
+}
+
+// License texts ship inside the jars, as Apache-2.0 requires for redistribution.
+jar {
+	from(rootProject.file("LICENSE")) {
+		into "META-INF"
+	}
+	from(rootProject.file("NOTICE")) {
+		into "META-INF"
+	}
+}
+
+sourcesJar {
+	from(rootProject.file("LICENSE")) {
+		into "META-INF"
+	}
+	from(rootProject.file("NOTICE")) {
+		into "META-INF"
+	}
+}
+
+// Local publication only: no repositories and no signing are configured here, so publishing
+// needs no secrets. Maven Local is the only target; remote publishing belongs to the root project.
 publishing {
 	publications {
 		mavenJava(MavenPublication) {
+			artifactId = "magma-api"
 			from components.java
+
+			pom {
+				name = "Magma API"
+				description = "Public API of Magma Core: mod-facing types with no dependencies."
+				url = "https://github.com/beluvu/Magma-Core-By-Beluvu-Fabric-Loader-Fork-"
+
+				licenses {
+					license {
+						name = "Apache License, Version 2.0"
+						url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
+						distribution = "repo"
+					}
+				}
+
+				scm {
+					url = "https://github.com/beluvu/Magma-Core-By-Beluvu-Fabric-Loader-Fork-"
+				}
+			}
 		}
 	}
 }

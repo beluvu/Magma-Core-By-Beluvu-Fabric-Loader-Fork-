@@ -221,3 +221,44 @@ Knot.main -> FabricLoaderImpl.load()
 работала, потому что задача `runProductionAutoTestClient` берёт в качестве загрузчика `finalJar`, куда `fatJar`
 включает `magma-api`. Но dev-запуск модуля через IDE падал бы. Исправлено явной зависимостью
 `implementation project(":magma-api")` в `minecraft/minecraft-test/build.gradle`.
+
+## 10. Сборка и распространение (этап 6b)
+
+### 10.1 Артефакты
+
+| Артефакт | Координаты | Содержимое |
+|---|---|---|
+| Magma API | `io.github.magma:magma-api:0.1.0-SNAPSHOT` | классы `io.github.magma.api.*`, `LICENSE`, `NOTICE`; без зависимостей |
+| Magma Core (`finalJar`) | `magma-core-<версия>.jar` | загрузчик, `magma-api` один раз, Java 17 в `META-INF/versions/17`, `LICENSE_magma-core`, `NOTICE_magma-core` |
+
+`magma-api` версионируется отдельно (`magma_api_version` в `gradle.properties`). Версия загрузчика и её
+строка в `fabric.mod.json` не меняются.
+
+### 10.2 Порядок локальной сборки
+
+1. `./gradlew :magma-api:test` — тесты API.
+2. `./gradlew :magma-api:publishToMavenLocal` — публикация в `~/.m2`, без секретов.
+3. `bash tools/verify-maven-local.sh` — состав файлов в Maven Local.
+4. `bash tools/check-consumer.sh` — внешний проект подключает `magma-api` из Maven Local.
+5. `./gradlew finalJar` и `bash tools/verify-finaljar.sh` — состав production-JAR.
+6. `bash tools/check-reproducible.sh` — две чистые сборки `magma-api`, сравнение SHA-256.
+
+Внешний потребитель (`tools/consumer-check/`) не включён в `settings.gradle` и не входит в `build`.
+
+### 10.3 Состав `finalJar`
+
+- `magma-api` попадает в JAR один раз: через `sourceSets` и `implementation` без повторного `include`.
+- Тестовые классы, `MagmaRuntimeSmoke` и тестовый мод не попадают в production (проверяет
+  `verify-finaljar.sh`).
+- Лицензии: `LICENSE` переименовывается в `LICENSE_magma-core`, `NOTICE` — в `NOTICE_magma-core`.
+
+### 10.4 Статус проверок
+
+Проверено в песочнице без Gradle: компиляция потребителя против исходников API, работа скриптов на
+синтетических JAR.
+
+Ожидает CI (этап 6b): публикация в Maven Local, потребитель, состав реального `finalJar`, идентичность
+двух сборок `magma-api`. Результаты фиксируются в `ROADMAP.md`, этап 6b, только после их получения.
+
+Воспроизводимость: проверяется только `magma-api`. Для `finalJar` и корня проекта воспроизводимость не
+заявляется, пока не проверены SHA-256 двух сборок.

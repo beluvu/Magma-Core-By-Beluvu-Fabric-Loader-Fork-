@@ -53,6 +53,12 @@
 - Реализовано: `io.github.magma.api`, `io.github.magma.api.event`, `io.github.magma.api.spi`,
   `io.github.magma.api.internal` (не контракт).
 - Артефакт `magma-api` — отдельный подпроект `magma-api/`, собирается без зависимостей (см. `ARCHITECTURE.md`, раздел 9).
+- Координаты: `io.github.magma:magma-api:0.1.0-SNAPSHOT` (предварительная версия, см. `ROADMAP.md`, этап 6b).
+- Локальная публикация: `./gradlew :magma-api:publishToMavenLocal`. Публикация только в Maven Local, секреты не нужны.
+- Подключение из Gradle: `mavenLocal()` и `implementation "io.github.magma:magma-api:0.1.0-SNAPSHOT"`.
+  Для мода, который работает и без Magma Core, зависимость лучше объявлять как `compileOnly`.
+- Состав артефакта: классы `io.github.magma.api.*`, `LICENSE` и `NOTICE` в `META-INF/`; зависимостей нет.
+- Пример внешнего потребителя: `tools/consumer-check/`. Проверка подключения ещё не подтверждена в CI (см. `ROADMAP.md`).
 
 Доступ к API — через `Magma` (см. раздел 0). Он работает и без Magma Core и не требует изменений `FabricLoader`.
 Проверка доступности: `Magma.isAvailable()`.

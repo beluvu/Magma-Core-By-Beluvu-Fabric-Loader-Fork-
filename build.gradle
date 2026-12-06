@@ -192,6 +192,10 @@ tasks.register('fatJar', ShadowJar) {
 	from("LICENSE") {
 		rename { "${it}_${inputs.properties.archivesName}" }
 	}
+	// Apache-2.0 section 4(d): the NOTICE file must accompany redistributed derivative works
+	from("NOTICE") {
+		rename { "${it}_${inputs.properties.archivesName}" }
+	}
 
 	manifest {
 		attributes(

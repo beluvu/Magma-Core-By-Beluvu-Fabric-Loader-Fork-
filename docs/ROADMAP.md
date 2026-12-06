@@ -14,6 +14,7 @@
 | 4. Решение по `CONFLICTS` | Диагностика `CONFLICTS`, `RECOMMENDS`, `SUGGESTS` | Выполнено: `CONFLICTS` остаётся мягким (вариант A), см. `DEPENDENCY_SYSTEM.md` |
 | 5r. Runtime-интеграция API | Проверка API в настоящем клиенте, smoke-мод | Выполнено (CI `client_test`), см. `ARCHITECTURE.md` §9 |
 | 5. Magma API v0 | Реализация `io.github.magma.api` (отчёты, метаданные) | Не начат |
+| 6b. Сборка и распространение | Координаты `magma-api`, Maven Local, проверка состава JAR, внешний потребитель | Реализовано в ветке `magma/stage6-build-distribution`; результаты CI — см. раздел ниже |
 | 6. Тесты совместимости | R1–R4, parity-тесты, корпус модов | Не начат |
 | 7. Minecraft 26.2 | Game provider и smoke-тест (R6) | Не начат |
 | 8. Публикация | Собственные Maven-координаты, подпись, release.yml | Не начат |
@@ -61,6 +62,40 @@
 - [ ] Dev-запуск через `runClient`, серверное окружение, Minecraft 26.2: не проверено.
 - [ ] Публикация `magma-api` в Maven Local (`:magma-api:publishToMavenLocal`): в CI не запускалась, не
   подтверждена.
+
+## Этап 6b — сборка и распространение
+
+Координаты: `io.github.magma:magma-api:0.1.0-SNAPSHOT`. Версия API независима от версии загрузчика
+(`magma_api_version` в `gradle.properties`).
+
+Сделано (ветка `magma/stage6-build-distribution`):
+- [x] `magma-api` получил `maven-publish`. До этого блок `publishing` не применялся, и задачи
+  `:magma-api:publishToMavenLocal` не существовало (подтверждено по логу CI до этапа 6).
+- [x] Публикация только в Maven Local: без репозиториев и без подписи, секреты не нужны.
+- [x] В JAR и sources-JAR `magma-api` добавлены `LICENSE` и `NOTICE` (`META-INF/`).
+- [x] В `finalJar` добавлен `NOTICE` (Apache-2.0, раздел 4(d)).
+- [x] Внешний потребитель `tools/consumer-check/` (отдельный `settings.gradle`, не входит в сборку Magma Core,
+  использует только `mavenLocal()` и публичные классы `io.github.magma.api`).
+- [x] Скрипты проверки в `tools/`: `verify-maven-local.sh`, `check-consumer.sh`, `verify-finaljar.sh`,
+  `check-reproducible.sh`.
+- [x] CI: новые job `distribution` и `reproducible`. Существующие job `build` и `client_test` не изменены.
+
+Проверено в песочнице (без Gradle): компиляция `Main.java` потребителя против исходников `magma-api`
+(`--release 8`, запуск выводит `CONSUMER_OK`); скрипты проверки на синтетических JAR (корректный проходит,
+дубликаты обнаруживаются).
+
+Ожидает подтверждения в CI (до тех пор не считается проверенным):
+- [ ] `:magma-api:publishToMavenLocal` и состав реальных файлов в Maven Local.
+- [ ] Сборка внешнего потребителя против Maven Local и вывод `CONSUMER_OK`.
+- [ ] Состав реального `finalJar`: нет дубликатов, нет тестовых классов, `NOTICE` и `LICENSE` на месте.
+- [ ] Побайтовая идентичность двух чистых сборок `magma-api` (SHA-256). Это только `magma-api`:
+  сборка `finalJar` и всего корня воспроизводимой не объявляется.
+- [ ] Java 21 и 25, `client_test` и маркер `MAGMA_RUNTIME_SMOKE: PASSED` на ветке этапа 6.
+
+Ограничения:
+- Версия `0.1.0-SNAPSHOT` — предварительная. Публичного Maven-репозитория нет (этап 8).
+- `finalJar` и корень проекта не проверены на воспроизводимость; настройки архива (`preserveFileTimestamps`,
+  `reproducibleFileOrder`) в корне уже были, для `magma-api` добавлены в этом этапе.
 
 ## Этап 3b — отчёт о разрешении
 

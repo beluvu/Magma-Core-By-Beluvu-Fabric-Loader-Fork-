@@ -30,3 +30,7 @@
 
 # MacOS junk files
 .DS_Store
+
+!/tools
+/tools/consumer-check/.gradle
+/tools/consumer-check/build
