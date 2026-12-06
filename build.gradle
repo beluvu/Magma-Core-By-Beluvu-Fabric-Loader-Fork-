@@ -355,9 +355,9 @@ allprojects {
 				licenseHeaderFile(rootProject.file("HEADER"))
 			}
 
-			targetExclude '**/lib/gson/*.java'
-			// Magma Core's bridge is new code with its own license header, so it is not checked against HEADER
-			targetExclude '**/impl/magma/*.java'
+			// One call on purpose: a second targetExclude() would replace the first one, not add to it.
+			// '**/impl/magma' is Magma Core's bridge, which has its own license header.
+			targetExclude '**/lib/gson/*.java', '**/impl/magma/*.java'
 		}
 	}
 }
