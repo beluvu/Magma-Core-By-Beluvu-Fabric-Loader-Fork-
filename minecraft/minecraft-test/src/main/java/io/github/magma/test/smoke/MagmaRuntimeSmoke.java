@@ -1,5 +1,5 @@
 /*
- * Copyright (c) the Magma Core contributors
+ * Copyright 2016 FabricMC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,20 +14,18 @@
  * limitations under the License.
  */
 
-
 package io.github.magma.test.smoke;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
-
 import io.github.magma.api.Magma;
 import io.github.magma.api.MagmaEnvironment;
-import io.github.magma.api.MagmaLogger;
 import io.github.magma.api.MagmaModInfo;
 import io.github.magma.api.event.LoaderReadyEvent;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
 
 /**
  * Runtime smoke test of the Magma API inside a real Minecraft client.
@@ -86,16 +84,43 @@ public final class MagmaRuntimeSmoke implements PreLaunchEntrypoint, ClientModIn
 	public void onInitializeClient() {
 		List<String> failures = new ArrayList<>();
 
-		if (!preLaunchRan) failures.add("preLaunch did not run");
-		if (!availableAtPreLaunch) failures.add("Magma was not installed before preLaunch");
-		if (environment == null) failures.add("MagmaEnvironment unavailable");
-		else if (environment.getType() != MagmaEnvironment.Type.CLIENT) failures.add("environment is not CLIENT");
-		if (readyEvents != 1) failures.add("LoaderReadyEvent delivered " + readyEvents + " times, expected 1");
-		if (!readyAfterPreLaunch) failures.add("LoaderReadyEvent arrived before preLaunch");
-		if (!readyWhileAvailable) failures.add("Magma was not available during LoaderReadyEvent");
-		if (!ownModListed) failures.add("own mod missing from LoaderReadyEvent");
-		if (!Magma.getModInfo(OWN_MOD_ID).isPresent()) failures.add("getModInfo did not find own mod");
-		if (readyModCount == 0) failures.add("LoaderReadyEvent carried no mods");
+		if (!preLaunchRan) {
+			failures.add("preLaunch did not run");
+		}
+
+		if (!availableAtPreLaunch) {
+			failures.add("Magma was not installed before preLaunch");
+		}
+
+		if (environment == null) {
+			failures.add("MagmaEnvironment unavailable");
+		} else if (environment.getType() != MagmaEnvironment.Type.CLIENT) {
+			failures.add("environment is not CLIENT");
+		}
+
+		if (readyEvents != 1) {
+			failures.add("LoaderReadyEvent delivered " + readyEvents + " times, expected 1");
+		}
+
+		if (!readyAfterPreLaunch) {
+			failures.add("LoaderReadyEvent arrived before preLaunch");
+		}
+
+		if (!readyWhileAvailable) {
+			failures.add("Magma was not available during LoaderReadyEvent");
+		}
+
+		if (!ownModListed) {
+			failures.add("own mod missing from LoaderReadyEvent");
+		}
+
+		if (!Magma.getModInfo(OWN_MOD_ID).isPresent()) {
+			failures.add("getModInfo did not find own mod");
+		}
+
+		if (readyModCount == 0) {
+			failures.add("LoaderReadyEvent carried no mods");
+		}
 
 		if (!failures.isEmpty()) {
 			throw new IllegalStateException(MARKER + ": FAILED " + failures);
