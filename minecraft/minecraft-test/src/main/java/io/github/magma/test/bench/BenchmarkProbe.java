@@ -48,10 +48,12 @@ public final class BenchmarkProbe implements PreLaunchEntrypoint, ClientModIniti
 	 */
 	private static void reportEnvironment() {
 		StringBuilder jvmArgs = new StringBuilder();
+
 		for (String arg : ManagementFactory.getRuntimeMXBean().getInputArguments()) {
 			if (jvmArgs.length() > 0) jvmArgs.append(' ');
 			jvmArgs.append(arg.startsWith("-Xlog:") ? "-Xlog:gc" : arg);
 		}
+
 		long maxHeapMb = Runtime.getRuntime().maxMemory() / (1024L * 1024L);
 		int classPathEntries = System.getProperty("java.class.path").split(File.pathSeparator).length;
 		System.out.println("BENCH: env java=" + System.getProperty("java.version")
