@@ -14,6 +14,7 @@
 | 4. Решение по `CONFLICTS` | Диагностика `CONFLICTS`, `RECOMMENDS`, `SUGGESTS` | Выполнено: `CONFLICTS` остаётся мягким (вариант A), см. `DEPENDENCY_SYSTEM.md` |
 | 5r. Runtime-интеграция API | Проверка API в настоящем клиенте, smoke-мод | Выполнено (CI `client_test`), см. `ARCHITECTURE.md` §9 |
 | 5. Magma API v0 | Реализация `io.github.magma.api` (отчёты, метаданные) | Не начат |
+| 7. Совместимость и платформа | Аудит, загрузка без `magma-api`, runtime-инварианты, `COMPATIBILITY.md` §5.4 | Реализовано в ветке `magma/stage7-compatibility`, ожидает CI |
 | 6b. Сборка и распространение | Координаты `magma-api`, Maven Local, проверка состава JAR, внешний потребитель | Реализовано в ветке `magma/stage6-build-distribution`; результаты CI — см. раздел ниже |
 | 6. Тесты совместимости | R1–R4, parity-тесты, корпус модов | Не начат |
 | 7. Minecraft 26.2 | Game provider и smoke-тест (R6) | Не начат |
@@ -102,6 +103,23 @@
 - Версия `0.1.0-SNAPSHOT` — предварительная. Публичного Maven-репозитория нет (этап 8).
 - `finalJar` и корень проекта не проверены на воспроизводимость; настройки архива (`preserveFileTimestamps`,
   `reproducibleFileOrder`) в корне уже были, для `magma-api` добавлены в этом этапе.
+
+## Этап 7 — совместимость и платформа
+
+Ветка `magma/stage7-compatibility` от `magma/stage6-build-distribution`. Аудит и результаты — `COMPATIBILITY.md`, раздел 5.4.
+
+Сделано:
+- [x] Аудит изменений загрузчика этапов 3–6 относительно upstream; найдены S7-1 и S7-2 (см. `COMPATIBILITY.md`).
+- [x] S7-1: загрузчик не падает без `magma-api` (`MagmaIntegration`, регрессионный тест `MagmaIntegrationTest`).
+- [x] S7-2: исправлена документация по `SUGGESTS magma-api`.
+- [x] Smoke-мод в клиенте проверяет согласованность Magma и загрузчика и наличие Fabric API модов.
+
+Ожидает CI (не подтверждено до получения логов):
+- [ ] `MagmaIntegrationTest` и остальные unit-тесты на Java 21 и 25.
+- [ ] `client_test`: маркер `MAGMA_RUNTIME_SMOKE: PASSED` с новыми инвариантами.
+
+Не проверено и не заявляется: Minecraft 26.2, серверное окружение, сторонние моды из реального корпуса (R3),
+dev-запуск `runClient`.
 
 ## Этап 3b — отчёт о разрешении
 
