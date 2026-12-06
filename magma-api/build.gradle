@@ -1,0 +1,45 @@
+// Magma API: a standalone, dependency-free library that mods compile against.
+// The loader (root project) implements it at runtime; see MagmaBridge.
+
+base {
+	archivesName = "magma-api"
+}
+
+version = rootProject.version
+group = rootProject.group
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	testImplementation platform("org.junit:junit-bom:5.10.0")
+	testImplementation "org.junit.jupiter:junit-jupiter"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_1_8
+	targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+// The API is new code, not derived from Fabric Loader, so it carries its own
+// license header instead of the root project's FabricMC header.
+spotless {
+	java {
+		licenseHeaderFile(file("HEADER"))
+	}
+}
+
+test {
+	useJUnitPlatform()
+}
+
+publishing {
+	publications {
+		mavenJava(MavenPublication) {
+			from components.java
+		}
+	}
+}

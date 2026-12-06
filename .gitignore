@@ -26,6 +26,7 @@
 
 !/minecraft
 !/junit
+!/magma-api
 
 # MacOS junk files
 .DS_Store

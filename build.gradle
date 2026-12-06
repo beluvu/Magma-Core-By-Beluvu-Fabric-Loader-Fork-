@@ -116,6 +116,8 @@ dependencies {
 	include "net.fabricmc:class-tweaker:0.3.0"
 	include "net.fabricmc:mapping-io:0.9.1"
 
+	implementation project(":magma-api")
+
 	development "io.github.llamalad7:mixinextras-fabric:$mixin_extras_version"
 
 	testCompileOnly 'org.jetbrains:annotations:23.0.0'
@@ -183,6 +185,7 @@ tasks.register('fatJar', ShadowJar) {
 	dependsOn getSat4jAbout
 	from sourceSets.main.output
 	from project(":minecraft").sourceSets.main.output
+	from project(":magma-api").sourceSets.main.output
 	from getSat4jAbout.destinationDir
 
 	inputs.property "archivesName", project.base.archivesName.get()
@@ -345,6 +348,8 @@ allprojects {
 		java {
 			licenseHeaderFile(rootProject.file("HEADER"))
 			targetExclude '**/lib/gson/*.java'
+			// Magma Core's bridge is new code with its own license header, so it is not checked against HEADER
+			targetExclude '**/impl/magma/*.java'
 		}
 	}
 }

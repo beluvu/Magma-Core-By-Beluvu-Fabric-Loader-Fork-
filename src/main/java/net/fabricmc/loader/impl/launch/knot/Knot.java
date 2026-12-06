@@ -43,6 +43,7 @@ import net.fabricmc.loader.impl.FormattedException;
 import net.fabricmc.loader.impl.game.GameProvider;
 import net.fabricmc.loader.impl.launch.FabricLauncherBase;
 import net.fabricmc.loader.impl.launch.FabricMixinBootstrap;
+import net.fabricmc.loader.impl.magma.MagmaBridge;
 import net.fabricmc.loader.impl.util.LoaderUtil;
 import net.fabricmc.loader.impl.util.SystemProperties;
 import net.fabricmc.loader.impl.util.UrlUtil;
@@ -157,6 +158,8 @@ public final class Knot extends FabricLauncherBase {
 		} catch (RuntimeException e) {
 			throw FormattedException.ofLocalized("exception.initializerFailure", e);
 		}
+
+		MagmaBridge.fireLoaderReady();
 
 		return cl;
 	}

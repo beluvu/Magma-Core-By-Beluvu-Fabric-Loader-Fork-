@@ -1,8 +1,38 @@
 # Дизайн Magma API
 
-Проектный документ. Ни один из перечисленных ниже классов на этом этапе не реализован.
-Цель: дать модам Magma-специфичные возможности, не меняя поведение Fabric API и не расширяя
-`net.fabricmc.*`.
+Статус: **часть v0 реализована** (этап 3), остальное остаётся проектом. Что реализовано и что отложено —
+в разделе 0. Руководство по использованию с проверенными примерами — `API_USAGE.md`.
+
+## 0. Статус реализации и отклонения от проекта
+
+Реализовано в модуле `magma-api` (пакет `io.github.magma.api`) и мосте `net.fabricmc.loader.impl.magma`:
+
+| Элемент | Статус | Примечание |
+|---|---|---|
+| `Magma` (фасад) | реализовано | `isAvailable`, `getModInfo`, `getMods`, `getEnvironment`, `getLogger`, `getEventBus`, `install` (только для загрузчика) |
+| `MagmaLogger` | реализовано | `debug/info/warn/error`; на Magma Core пишет в лог загрузчика |
+| `MagmaModInfo` | реализовано | неизменяемый; равенство по `id` и `version` |
+| `MagmaEnvironment` | реализовано | собственный `Type` (CLIENT/SERVER), без `EnvType` Fabric |
+| `MagmaEvent`, `MagmaEventListener`, `MagmaEventBus`, `MagmaSubscription`, `MagmaDispatchResult` | реализовано | см. раздел 6 |
+| `MagmaEvents` | реализовано | `createBus()` для изолированных шин; общая шина — `Magma.getEventBus()` |
+| `LoaderReadyEvent` | реализовано | отправляется загрузчиком после `preLaunch` |
+| `spi.MagmaProvider` | реализовано | интерфейс между API и загрузчиком |
+| `MagmaLoader`, `ResolutionReport` | **не реализовано** | этап 3 (`ROADMAP.md`): нужен отчёт о разрешении |
+| `MagmaModMetadata` (`magma:*` в `custom`) | **не реализовано** | после решения по `CONFLICTS` |
+| Политики (`magma_policies.json`) | **не реализовано** | этап 5, блокируется решением по `CONFLICTS` |
+| `ResolutionListener` через entrypoint `magma:resolution` | **заменено** | см. ниже |
+
+Отклонения от исходного проекта, обоснованные аудитом:
+
+1. **Без `record`.** Основной код компилируется с `release = 8`, поэтому все типы — обычные классы.
+2. **`LoaderReadyEvent` вместо `onResolved`.** Исходный проект ставил событие сразу после разрешения. Аудит
+   показал, что моды не могут подписаться до `preLaunch`, а `preLaunch` вызывается уже после
+   `freeze()`. Поэтому первое событие отправляется после `preLaunch`. Новый entrypoint не нужен.
+3. **Отдельный модуль `magma-api` без зависимостей.** Он не зависит от `net.fabricmc.loader`, поэтому
+   его можно подключать как `compileOnly`. Связь с загрузчиком идёт только через `MagmaProvider`.
+4. **Нет точки входа через `FabricLoader`.** Доступ через `Magma`, который работает и без Magma Core.
+5. **Только точное совпадение классов событий.** Иерархия не поддерживается: это проще объяснить и проще
+   протестировать.
 
 ## 1. Принципы
 
@@ -18,13 +48,12 @@
 ## 2. Пакет и координаты
 
 - Пакет: `io.github.magma.api` (совпадает с Maven group проекта, см. `UPSTREAM.md`).
-- Подпакеты: `io.github.magma.api.report`, `io.github.magma.api.policy`, `io.github.magma.api.metadata`,
-  `io.github.magma.api.event`.
-- Артефакт API отдельный (`magma-api`), чтобы мод мог зависеть только от него. Для compile-only зависимости
-  достаточно API-артефакта; реализация поставляется загрузчиком.
+- Реализовано: `io.github.magma.api`, `io.github.magma.api.event`, `io.github.magma.api.spi`,
+  `io.github.magma.api.internal` (не контракт).
+- Артефакт `magma-api` — отдельный подпроект `magma-api/`, собирается без зависимостей (см. `ARCHITECTURE.md`, раздел 9).
 
-Точки входа не добавляются в `FabricLoader`. Доступ идёт через `MagmaLoader.getInstance()`,
-который возвращает `Optional.empty()` в обычном Fabric Loader. Так мод может проверить наличие.
+Доступ к API — через `Magma` (см. раздел 0). Он работает и без Magma Core и не требует изменений `FabricLoader`.
+Проверка доступности: `Magma.isAvailable()`.
 
 ## 3. Модуль отчётов (report)
 
@@ -127,18 +156,27 @@ public interface MagmaModMetadata {
 
 ## 6. Модуль событий (event)
 
-Один тип события, без общей шины.
+Реализовано. Один общий bus (`Magma.getEventBus()`) и изолированные шины через `MagmaEvents.createBus()`.
 
 ```java
-public interface ResolutionListener {
-    default void onResolved(ResolutionReport report) {}  // после resolve(), до addMod()
-}
+MagmaSubscription sub = Magma.getEventBus().subscribe(LoaderReadyEvent.class, e -> { /* ... */ });
+MagmaDispatchResult result = Magma.getEventBus().post(event);
+sub.cancel();
 ```
 
-Регистрация через entrypoint `magma:resolution` (новый ключ). Ключ объявляется в `fabric.mod.json` в `entrypoints`.
-Обработка такая же, как у обычных entrypoints (`EntrypointStorage`), поэтому существующий механизм не меняется.
+Гарантии (проверены тестами, `DefaultMagmaEventBusTest`):
+- порядок вызова — порядок подписки;
+- сопоставление по точному классу события;
+- исключение слушателя изолируется и попадает в `MagmaDispatchResult.getFailures()`; `Error` пробрасывается;
+- снапшот на отправку: подписки во время отправки действуют со следующей отправки;
+- отмена во время отправки пропускает ещё не вызванного слушателя;
+- вложенность отправок ограничена 16 уровнями (`IllegalStateException`);
+- потокобезопасность: `CopyOnWriteArrayList` на класс события.
 
-Событие только информационное. Изменить решение в обработчике нельзя.
+Встроенное событие на этом этапе — `LoaderReadyEvent`, отправляется загрузчиком после `preLaunch`.
+Entrypoint `magma:resolution` не вводится: мод ещё не может подписаться в момент разрешения (см. раздел 0, пункт 2).
+
+Событие информационное: изменить решение разрешения из обработчика нельзя.
 
 ## 7. Что сознательно НЕ входит в API v0
 
@@ -155,7 +193,7 @@ public interface ResolutionListener {
 - v0.x — экспериментальная. Ломающие изменения допускаются с записью в CHANGELOG.
 - Мод, требующий `magma:api`, должен объявить зависимость `magma-api` с диапазоном версий.
   Если загрузчик не Magma Core, зависимость на `magma-api` не выполняется, и мод должен сам проверить
-  `MagmaLoader.getInstance()`. Поэтому такие моды объявляют `magma-api` как `SUGGESTS`, а не `DEPENDS`.
+  `Magma.isAvailable()`. Поэтому такие моды объявляют `magma-api` как `SUGGESTS`, а не `DEPENDS`.
 
 ## 9. Открытые вопросы
 

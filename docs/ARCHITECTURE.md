@@ -27,6 +27,7 @@
 | Runtime | `loader/impl/FabricLoaderImpl`, `ModContainerImpl`, `entrypoint/EntrypointStorage`, `ObjectShareImpl`, `LazyMappingResolver` | Загружает моды, вызывает entrypoints, хранит состояние |
 | Public API | `loader/api/*`, `api/*` (пакеты `net.fabricmc.loader.api`, `net.fabricmc.api`) | Интерфейсы, которые используют моды |
 | Legacy compat | `src/main/legacyJava/net/fabricmc/loader/{launch,language,api}` | Старые пакеты, на которые ещё ссылаются моды; сохраняются |
+| Magma API | `magma-api/` (`io.github.magma.api`), мост `net/fabricmc/loader/impl/magma/MagmaBridge.java` | Отдельный модуль без зависимостей; мост связывает его с `FabricLoaderImpl` (этап 3) |
 
 Вспомогательные подсистемы:
 - `loader/impl/launch/knot/MixinServiceKnot` и `util/mappings/*`: интеграция Mixin и маппингов.
@@ -146,3 +147,23 @@ Knot.main -> FabricLoaderImpl.load()
 2. Когда Magma меняет имя версии в `fabric.mod.json` (сейчас `0.20.1`)? Это влияет на проверки модов.
 3. Поддерживать ли Minecraft 26.2 как отдельный game provider или через существующий? Не проверено.
 4. Оставляем ли Swing GUI в Magma? Он не влияет на совместимость, но требует решения по безопасности.
+
+## 9. Magma API и точки интеграции (этап 3)
+
+Модуль `magma-api` — отдельный Gradle-подпроект (Java 8, без зависимостей). Загрузчик подключает его
+через `implementation project(':magma-api')` и включает его классы в итоговый jar (`fatJar`), как уже
+сделано для `:minecraft`.
+
+Точки интеграции в существующем коде — ровно три, все аддитивные:
+
+| Место | Изменение | Почему безопасно |
+|---|---|---|
+| `FabricLoaderImpl.load()` | вызов `MagmaBridge.install()` в начале | установка идемпотентна; ничего не меняет в discovery и resolution |
+| `Knot`, после успешного `preLaunch` | вызов `MagmaBridge.fireLoaderReady()` | выполняется только при успешном `preLaunch`; ошибки слушателей изолированы шиной |
+| `build.gradle`, `settings.gradle` | подпроект и зависимость | новый модуль, существующие задачи не меняются |
+
+Мост (`MagmaBridge`) не хранит состояние: каждый запрос читает `FabricLoaderImpl` в момент вызова.
+Логика загрузки модов, SAT-решение, изоляция классов и пакеты `net.fabricmc.*` не изменены.
+
+Особенности лицензирования: `magma-api` — новый код с собственным заголовком (`magma-api/HEADER`), он не
+приписан FabricMC. `MagmaBridge` тоже новый и исключён из проверки заголовка `HEADER` корня (см. `build.gradle`).
