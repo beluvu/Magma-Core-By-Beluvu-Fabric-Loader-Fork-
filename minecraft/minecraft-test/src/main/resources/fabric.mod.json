@@ -14,11 +14,13 @@
       "net.fabricmc.minecraft.test.TestEntrypoint"
     ],
     "preLaunch": [
-      "io.github.magma.test.smoke.MagmaRuntimeSmoke"
+      "io.github.magma.test.smoke.MagmaRuntimeSmoke",
+      "io.github.magma.test.bench.BenchmarkProbe"
     ],
     "client": [
       "io.github.magma.test.smoke.MagmaRuntimeSmoke",
-      "io.github.magma.test.thirdparty.ThirdPartyCheck"
+      "io.github.magma.test.thirdparty.ThirdPartyCheck",
+      "io.github.magma.test.bench.BenchmarkProbe"
     ]
   }
 }

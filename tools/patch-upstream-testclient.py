@@ -26,13 +26,16 @@ gradle += ("\n// Benchmark only: GC log of the game JVM, enabled by -Pbenchmark.
            "\t}\n}\n")
 (mt / "build.gradle").write_text(gradle, encoding="utf-8")
 
-src = root / "minecraft/minecraft-test/src/main/java/io/github/magma/test/thirdparty/ThirdPartyCheck.java"
-dst = mt / "src/main/java/io/github/magma/test/thirdparty/ThirdPartyCheck.java"
-dst.parent.mkdir(parents=True, exist_ok=True)
-shutil.copy(src, dst)
+for rel in ["io/github/magma/test/thirdparty/ThirdPartyCheck.java", "io/github/magma/test/bench/BenchmarkProbe.java"]:
+    src = root / "minecraft/minecraft-test/src/main/java" / rel
+    dst = mt / "src/main/java" / rel
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(src, dst)
 
 meta_path = mt / "src/main/resources/fabric.mod.json"
 meta = json.loads(meta_path.read_text(encoding="utf-8"))
-meta.setdefault("entrypoints", {})["client"] = ["io.github.magma.test.thirdparty.ThirdPartyCheck"]
+entry = meta.setdefault("entrypoints", {})
+entry["client"] = ["io.github.magma.test.thirdparty.ThirdPartyCheck", "io.github.magma.test.bench.BenchmarkProbe"]
+entry["preLaunch"] = ["io.github.magma.test.bench.BenchmarkProbe"]
 meta_path.write_text(json.dumps(meta, indent="  ") + "\n", encoding="utf-8")
 print("upstream minecraft-test patched")
