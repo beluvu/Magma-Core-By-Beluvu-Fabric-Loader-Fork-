@@ -84,13 +84,19 @@
 (`--release 8`, запуск выводит `CONSUMER_OK`); скрипты проверки на синтетических JAR (корректный проходит,
 дубликаты обнаруживаются).
 
-Ожидает подтверждения в CI (до тех пор не считается проверенным):
-- [ ] `:magma-api:publishToMavenLocal` и состав реальных файлов в Maven Local.
-- [ ] Сборка внешнего потребителя против Maven Local и вывод `CONSUMER_OK`.
-- [ ] Состав реального `finalJar`: нет дубликатов, нет тестовых классов, `NOTICE` и `LICENSE` на месте.
-- [ ] Побайтовая идентичность двух чистых сборок `magma-api` (SHA-256). Это только `magma-api`:
-  сборка `finalJar` и всего корня воспроизводимой не объявляется.
-- [ ] Java 21 и 25, `client_test` и маркер `MAGMA_RUNTIME_SMOKE: PASSED` на ветке этапа 6.
+Проверено в CI на коммите `657d161` (run `47617250738`):
+- [x] `:magma-api:publishToMavenLocal`: в Maven Local `magma-api-0.1.0-SNAPSHOT.jar`, `-sources.jar`, `.pom`;
+  POM с координатами `io.github.magma:magma-api:0.1.0-SNAPSHOT`, без зависимостей и репозиториев (job `distribution`).
+- [x] Внешний потребитель из Maven Local: единственный артефакт на classpath — `magma-api`, вывод `CONSUMER_OK`
+  (`distribution`, `CONSUMER_CHECK: PASSED`). Потребитель собран на Java 8 и не использует `net.fabricmc.*`.
+- [x] Состав `finalJar` (`magma-core-0.20.1.jar`, 944 записи): дубликатов нет, 17 классов `magma-api` по одному разу,
+  тестовых классов и `MagmaRuntimeSmoke` нет, `LICENSE_magma-core` и `NOTICE_magma-core` есть, `META-INF/versions/17` есть.
+- [x] Идентичность двух чистых сборок `magma-api`: одинаковый SHA-256 `9e54ec40…4984b` (job `reproducible`,
+  обе сборки выполнили `compileJava` и `jar`, без кэша). Это только `magma-api`.
+- [x] `build (21)`, `build (25)`, `client_test` успешны; маркер `MAGMA_RUNTIME_SMOKE: PASSED (events=1, mods=93,
+  environment=CLIENT, development=false)`.
+
+Не проверено: воспроизводимость `finalJar` и всего корня; публикация во внешний репозиторий (не делалась намеренно).
 
 Ограничения:
 - Версия `0.1.0-SNAPSHOT` — предварительная. Публичного Maven-репозитория нет (этап 8).
