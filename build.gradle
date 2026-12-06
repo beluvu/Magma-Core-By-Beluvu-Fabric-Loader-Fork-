@@ -339,6 +339,9 @@ tasks.register('javadocJar', Jar) {
 build.dependsOn javadocJar
 
 allprojects {
+	// evaluated per project; magma-api brings its own license header
+	def hasRootLicenseHeader = path != ':magma-api'
+
 	checkstyle {
 		configFile = project.rootProject.file("checkstyle.xml")
 		toolVersion = '8.44'
@@ -346,7 +349,12 @@ allprojects {
 
 	spotless {
 		java {
-			licenseHeaderFile(rootProject.file("HEADER"))
+			// magma-api declares its own license header (see magma-api/build.gradle); adding the root
+			// one there as well would register two license steps with the same name.
+			if (hasRootLicenseHeader) {
+				licenseHeaderFile(rootProject.file("HEADER"))
+			}
+
 			targetExclude '**/lib/gson/*.java'
 			// Magma Core's bridge is new code with its own license header, so it is not checked against HEADER
 			targetExclude '**/impl/magma/*.java'
