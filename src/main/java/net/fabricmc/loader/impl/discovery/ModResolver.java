@@ -147,7 +147,8 @@ public class ModResolver {
 			}
 
 			throw new ModResolutionException("Some of your mods are incompatible with the game or each other!%s",
-					ResultAnalyzer.gatherErrors(result, selectedMods, modsById, envDisabledMods, envType));
+					ResultAnalyzer.gatherErrors(result, selectedMods, modsById, envDisabledMods, envType)
+					+ ResultAnalyzer.gatherSoftDiagnostics(selectedMods, modsById, envDisabledMods));
 		}
 
 		uniqueSelectedMods.sort(Comparator.comparing(ModCandidateImpl::getId));
@@ -203,6 +204,12 @@ public class ModResolver {
 
 		if (warnings != null) {
 			Log.warn(LogCategory.RESOLUTION, "Warnings were found!%s", warnings);
+		}
+
+		String suggestions = ResultAnalyzer.gatherSuggestions(uniqueSelectedMods, selectedMods, envDisabledMods);
+
+		if (suggestions != null) {
+			Log.info(LogCategory.RESOLUTION, "Suggestions (informational, not applied):%s", suggestions);
 		}
 
 		return uniqueSelectedMods;

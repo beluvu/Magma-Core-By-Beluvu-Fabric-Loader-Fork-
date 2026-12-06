@@ -37,6 +37,7 @@ import net.fabricmc.loader.impl.ModContainerImpl;
 import net.fabricmc.loader.impl.metadata.LoaderModMetadata;
 import net.fabricmc.loader.impl.metadata.MockV1ModMetadata;
 import net.fabricmc.loader.impl.metadata.ModDependencyImpl;
+import net.fabricmc.loader.impl.util.Localization;
 import net.fabricmc.loader.impl.util.log.Log;
 import net.fabricmc.loader.impl.util.log.LogCategory;
 
@@ -390,6 +391,121 @@ public class ModResolverTest {
 		discoverMod(breakCandidates, bMod2);
 
 		Assertions.assertThrows(ModResolutionException.class, () -> solveMods(breakCandidates));
+	}
+
+	@Test
+	public void testFailureReportsConflictingMod() throws VersionParsingException {
+		// a fails on an absent dependency; b conflicts with the present c. The conflict must be reported
+		// as diagnostics, while the dependency failure itself is still reported.
+		ModCandidateImpl aMod = createMod(MockV1ModMetadata.builder("a", "1.0.0")
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.DEPENDS, "absent", Arrays.asList("*"))));
+		ModCandidateImpl bMod = createMod(MockV1ModMetadata.builder("b", "1.0.0")
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.CONFLICTS, "c", Arrays.asList("*"))));
+		ModCandidateImpl cMod = createMod(MockV1ModMetadata.builder("c", "1.0.0"));
+
+		List<ModCandidateImpl> modCandidates = new ArrayList<>();
+		discoverMod(modCandidates, aMod);
+		discoverMod(modCandidates, bMod);
+		discoverMod(modCandidates, cMod);
+
+		String message = failureMessage(modCandidates);
+		Assertions.assertTrue(message.contains(Localization.format("resolution.diagnostics.header")));
+		Assertions.assertTrue(message.contains("(b)"));
+		Assertions.assertTrue(message.contains("(c)"));
+	}
+
+	@Test
+	public void testFailureDoesNotReportNonMatchingConflict() throws VersionParsingException {
+		// conflict range does not hit the present version: nothing to report
+		ModCandidateImpl aMod = createMod(MockV1ModMetadata.builder("a", "1.0.0")
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.DEPENDS, "absent", Arrays.asList("*"))));
+		ModCandidateImpl bMod = createMod(MockV1ModMetadata.builder("b", "1.0.0")
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.CONFLICTS, "c", Arrays.asList(">=2.0.0"))));
+		ModCandidateImpl cMod = createMod(MockV1ModMetadata.builder("c", "1.0.0"));
+
+		List<ModCandidateImpl> modCandidates = new ArrayList<>();
+		discoverMod(modCandidates, aMod);
+		discoverMod(modCandidates, bMod);
+		discoverMod(modCandidates, cMod);
+
+		String message = failureMessage(modCandidates);
+		Assertions.assertFalse(message.contains(Localization.format("resolution.diagnostics.header")));
+	}
+
+	@Test
+	public void testFailureReportsUnmetRecommendation() throws VersionParsingException {
+		ModCandidateImpl aMod = createMod(MockV1ModMetadata.builder("a", "1.0.0")
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.DEPENDS, "absent", Arrays.asList("*")))
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.RECOMMENDS, "rec", Arrays.asList("*"))));
+
+		List<ModCandidateImpl> modCandidates = new ArrayList<>();
+		discoverMod(modCandidates, aMod);
+
+		String message = failureMessage(modCandidates);
+		Assertions.assertTrue(message.contains(Localization.format("resolution.diagnostics.header")));
+		Assertions.assertTrue(message.contains("of rec, which is missing"));
+	}
+
+	@Test
+	public void testFailureReportsUnmetSuggestion() throws VersionParsingException {
+		ModCandidateImpl aMod = createMod(MockV1ModMetadata.builder("a", "1.0.0")
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.DEPENDS, "absent", Arrays.asList("*")))
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.SUGGESTS, "sug", Arrays.asList("*"))));
+
+		List<ModCandidateImpl> modCandidates = new ArrayList<>();
+		discoverMod(modCandidates, aMod);
+
+		String message = failureMessage(modCandidates);
+		Assertions.assertTrue(message.contains(Localization.format("resolution.diagnostics.header")));
+		Assertions.assertTrue(message.contains("of sug, which is missing"));
+	}
+
+	@Test
+	public void testDependsFailureMessageUnchangedWithoutSoftDeps() throws VersionParsingException {
+		// regression: a pure DEPENDS failure must not gain the diagnostics section
+		ModCandidateImpl aMod = createMod(MockV1ModMetadata.builder("a", "1.0.0")
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.DEPENDS, "absent", Arrays.asList("*"))));
+
+		List<ModCandidateImpl> modCandidates = new ArrayList<>();
+		discoverMod(modCandidates, aMod);
+
+		String message = failureMessage(modCandidates);
+		Assertions.assertTrue(message.startsWith("Some of your mods are incompatible with the game or each other!"));
+		Assertions.assertFalse(message.contains(Localization.format("resolution.diagnostics.header")));
+	}
+
+	@Test
+	public void testSuggestsDoesNotChangeSolution() throws ModResolutionException, VersionParsingException {
+		// SUGGESTS on an absent mod and on a mismatched present mod must not change the selected set
+		ModCandidateImpl baseline = createMod(MockV1ModMetadata.builder("a", "1.0.0"));
+		List<ModCandidateImpl> baselineCandidates = new ArrayList<>();
+		discoverMod(baselineCandidates, baseline);
+		Solution baselineSolution = solveMods(baselineCandidates);
+
+		ModCandidateImpl aMod = createMod(MockV1ModMetadata.builder("a", "1.0.0")
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.SUGGESTS, "absent", Arrays.asList("*")))
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.SUGGESTS, "c", Arrays.asList(">=2.0.0"))));
+		ModCandidateImpl cMod = createMod(MockV1ModMetadata.builder("c", "1.0.0"));
+
+		List<ModCandidateImpl> modCandidates = new ArrayList<>();
+		discoverMod(modCandidates, aMod);
+		discoverMod(modCandidates, cMod);
+
+		Solution solution = solveMods(modCandidates);
+		Assertions.assertTrue(solution.isModLoaded("a"));
+		Assertions.assertTrue(solution.isModLoaded("c"));
+		Assertions.assertFalse(solution.isModLoaded("absent"));
+		Assertions.assertEquals(baselineSolution.isModLoaded("a"), solution.isModLoaded("a"));
+	}
+
+	private static String failureMessage(List<ModCandidateImpl> modCandidates) {
+		try {
+			solveMods(modCandidates);
+		} catch (ModResolutionException e) {
+			return e.getMessage();
+		}
+
+		throw new AssertionError("resolution was expected to fail");
 	}
 
 	private static Solution assertDoesNotThrowSolve(List<ModCandidateImpl> modCandidates) {

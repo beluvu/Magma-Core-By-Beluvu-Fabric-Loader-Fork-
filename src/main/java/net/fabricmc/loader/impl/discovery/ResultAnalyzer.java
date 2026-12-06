@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -257,6 +258,123 @@ final class ResultAnalyzer {
 		} else {
 			return sw.toString();
 		}
+	}
+
+	/**
+	 * Diagnostics appended to a failed resolution. Lists CONFLICTS, RECOMMENDS and SUGGESTS entries
+	 * that relate to the candidate set. These entries never influence the SAT result; they only add information.
+	 *
+	 * <p>Returns an empty string if there is nothing to report, so existing messages stay unchanged.
+	 */
+	static String gatherSoftDiagnostics(Map<String, ModCandidateImpl> selectedMods, Map<String, List<ModCandidateImpl>> modsById,
+			Map<String, Set<ModCandidateImpl>> envDisabledMods) {
+		Set<ModCandidateImpl> sourceSet = Collections.newSetFromMap(new IdentityHashMap<>());
+		sourceSet.addAll(selectedMods.values());
+
+		for (List<ModCandidateImpl> mods : modsById.values()) {
+			sourceSet.addAll(mods);
+		}
+
+		List<ModCandidateImpl> sources = new ArrayList<>(sourceSet);
+		sources.sort(ModCandidateImpl.ID_VERSION_COMPARATOR);
+
+		StringWriter sw = new StringWriter();
+
+		try (PrintWriter pw = new PrintWriter(sw)) {
+			for (ModCandidateImpl mod : sources) {
+				for (ModDependency dep : mod.getDependencies()) {
+					switch (dep.getKind()) {
+					case CONFLICTS:
+						// reported only if a candidate version actually hits the conflicting range
+						List<ModCandidateImpl> conflicting = new ArrayList<>();
+
+						for (ModCandidateImpl m : candidatesFor(dep.getModId(), selectedMods, modsById)) {
+							if (dep.matches(m.getVersion())) conflicting.add(m);
+						}
+
+						if (!conflicting.isEmpty()) {
+							addErrorToList(mod, dep, conflicting, false, false, "\t", pw);
+						}
+
+						break;
+					case RECOMMENDS:
+					case SUGGESTS:
+						// reported only if no candidate satisfies the requirement
+						List<ModCandidateImpl> candidates = candidatesFor(dep.getModId(), selectedMods, modsById);
+						boolean satisfied = false;
+
+						for (ModCandidateImpl m : candidates) {
+							if (dep.matches(m.getVersion())) {
+								satisfied = true;
+								break;
+							}
+						}
+
+						if (!satisfied) {
+							addErrorToList(mod, dep, candidates, envDisabledMods.containsKey(dep.getModId()), false, "\t", pw);
+						}
+
+						break;
+					default:
+						// DEPENDS and BREAKS are reported by gatherErrors
+					}
+				}
+			}
+		}
+
+		String body = sw.toString();
+		if (body.isEmpty()) return "";
+
+		return String.format("\n%s%s", Localization.format("resolution.diagnostics.header"), body);
+	}
+
+	/**
+	 * Informational notes for SUGGESTS dependencies of a successful resolution.
+	 * Only reported; they do not change the selected mods.
+	 */
+	static String gatherSuggestions(List<ModCandidateImpl> uniqueSelectedMods, Map<String, ModCandidateImpl> selectedMods,
+			Map<String, Set<ModCandidateImpl>> envDisabledMods) {
+		StringWriter sw = new StringWriter();
+
+		try (PrintWriter pw = new PrintWriter(sw)) {
+			for (ModCandidateImpl mod : uniqueSelectedMods) {
+				for (ModDependency dep : mod.getDependencies()) {
+					if (dep.getKind() != ModDependency.Kind.SUGGESTS) continue;
+
+					ModCandidateImpl depMod = selectedMods.get(dep.getModId());
+
+					if (depMod == null || !dep.matches(depMod.getVersion())) {
+						addErrorToList(mod, dep, toList(depMod), envDisabledMods.containsKey(dep.getModId()), false, "", pw);
+					}
+				}
+			}
+		}
+
+		if (sw.getBuffer().length() == 0) {
+			return null;
+		} else {
+			return sw.toString();
+		}
+	}
+
+	/**
+	 * Candidates for a mod id: the selected one (if any) followed by the remaining candidates.
+	 */
+	private static List<ModCandidateImpl> candidatesFor(String id, Map<String, ModCandidateImpl> selectedMods, Map<String, List<ModCandidateImpl>> modsById) {
+		List<ModCandidateImpl> ret = new ArrayList<>();
+		ModCandidateImpl selected = selectedMods.get(id);
+
+		if (selected != null) ret.add(selected);
+
+		List<ModCandidateImpl> candidates = modsById.get(id);
+
+		if (candidates != null) {
+			for (ModCandidateImpl m : candidates) {
+				if (m != selected) ret.add(m);
+			}
+		}
+
+		return ret;
 	}
 
 	private static List<ModCandidateImpl> toList(ModCandidateImpl mod) {
