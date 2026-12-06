@@ -329,7 +329,7 @@ public class ModResolverTest {
 	}
 
 	@Test
-	public void testBreaksBlocksLoadingWhenOnlyMatchingVersionPresent() {
+	public void testBreaksBlocksLoadingWhenOnlyMatchingVersionPresent() throws VersionParsingException {
 		// BREAKS is a hard negative constraint: a root mod that breaks the only present version cannot be solved
 		ModCandidateImpl aMod = createMod(MockV1ModMetadata.builder("a", "2.0.0"));
 		ModCandidateImpl bMod = createMod(MockV1ModMetadata.builder("b", "1.0.0")
@@ -343,7 +343,7 @@ public class ModResolverTest {
 	}
 
 	@Test
-	public void testDependsVersionMismatchThrows() {
+	public void testDependsVersionMismatchThrows() throws VersionParsingException {
 		ModCandidateImpl aMod = createMod(MockV1ModMetadata.builder("a", "1.0.0"));
 		ModCandidateImpl bMod = createMod(MockV1ModMetadata.builder("b", "1.0.0")
 				.addDependency(new ModDependencyImpl(ModDependency.Kind.DEPENDS, "a", Arrays.asList(">=2.0.0"))));
@@ -356,7 +356,7 @@ public class ModResolverTest {
 	}
 
 	@Test
-	public void testMissingDependencyThrows() {
+	public void testMissingDependencyThrows() throws VersionParsingException {
 		ModCandidateImpl bMod = createMod(MockV1ModMetadata.builder("b", "1.0.0")
 				.addDependency(new ModDependencyImpl(ModDependency.Kind.DEPENDS, "absent", Arrays.asList("*"))));
 
@@ -367,7 +367,7 @@ public class ModResolverTest {
 	}
 
 	@Test
-	public void testConflictsAndBreaksOnSamePairDiffer() {
+	public void testConflictsAndBreaksOnSamePairDiffer() throws ModResolutionException, VersionParsingException {
 		// same pair of mods: CONFLICTS only reports, BREAKS fails resolution
 		ModCandidateImpl aConflicts = createMod(MockV1ModMetadata.builder("a", "1.0.0")
 				.addDependency(new ModDependencyImpl(ModDependency.Kind.CONFLICTS, "b", Arrays.asList("*"))));
