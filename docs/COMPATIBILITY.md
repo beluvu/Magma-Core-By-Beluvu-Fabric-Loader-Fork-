@@ -100,12 +100,13 @@
 
 | ID | Что найдено | Исправление | Проверка |
 |---|---|---|---|
-| S7-1 | Без `magma-api` на classpath вызов моста в `load()`/`launch()` падает с `NoClassDefFoundError`: Fabric Loader не стартует | `MagmaIntegration` перехватывает `LinkageError` и продолжает запуск как Fabric Loader | `MagmaIntegrationTest` (тест грузит мост без `io.github.magma.*`); контроль: прямой вызов падает |
-| S7-2 | Рекомендация объявлять `magma-api` в `SUGGESTS` не работает: это не мод, информационная строка на каждом запуске | Исправлена документация (`API_DESIGN.md`, §8) | в клиенте проверяется, что `magma-api` не является модом |
-| S7-3 | Нет проверки, что Magma видит тот же набор модов, что загрузчик | — (ошибки не найдено) | smoke-мод: `Magma.getMods()` совпадает с `FabricLoader.getAllMods()` |
+| S7-1 | Без `magma-api` на classpath вызов моста в `load()`/`launch()` падает с `NoClassDefFoundError`: Fabric Loader не стартует | `MagmaIntegration` перехватывает `LinkageError` и продолжает запуск как Fabric Loader | `MagmaIntegrationTest` (тест грузит мост без `io.github.magma.*`), `:test` на Java 21 и 25 — успешно в CI `47618426359`; контроль: прямой вызов падает |
+| S7-2 | Рекомендация объявлять `magma-api` в `SUGGESTS` не работает: это не мод, информационная строка на каждом запуске | Исправлена документация (`API_DESIGN.md`, §8) | `client_test` в CI `47618426359`: `magma-api` не числится модом (проверка прошла) |
+| S7-3 | Нет проверки, что Magma видит тот же набор модов, что загрузчик | — (ошибки не найдено) | `client_test` в CI `47618426359`: `mods=93` у Magma и загрузчика, `fabricModules=88`, `fabric-api` виден через `Magma.getModInfo` |
 
 Проверено в песочнице (без Gradle): механизм S7-1 на отдельном харнессе с настоящим `magma-api` и
-ограниченным classloader. Тесты Gradle/JUnit и клиент — только в CI.
+ограниченным classloader; контроль без перехвата падает с `NoClassDefFoundError`. Полный набор тестов и
+клиент — в CI (см. выше).
 
 Не проверено в этом этапе: Minecraft 26.2; серверное окружение; реальные сторонние моды (в корпусе только
 `fabric-api` и тестовый мод); dev-запуск `runClient`.

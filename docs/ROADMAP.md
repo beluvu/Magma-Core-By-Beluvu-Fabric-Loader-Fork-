@@ -14,7 +14,7 @@
 | 4. Решение по `CONFLICTS` | Диагностика `CONFLICTS`, `RECOMMENDS`, `SUGGESTS` | Выполнено: `CONFLICTS` остаётся мягким (вариант A), см. `DEPENDENCY_SYSTEM.md` |
 | 5r. Runtime-интеграция API | Проверка API в настоящем клиенте, smoke-мод | Выполнено (CI `client_test`), см. `ARCHITECTURE.md` §9 |
 | 5. Magma API v0 | Реализация `io.github.magma.api` (отчёты, метаданные) | Не начат |
-| 7a. Совместимость и платформа | Аудит, загрузка без `magma-api`, runtime-инварианты, `COMPATIBILITY.md` §5.4 | Реализовано в ветке `magma/stage7-compatibility`, ожидает CI |
+| 7a. Совместимость и платформа | Аудит, загрузка без `magma-api`, runtime-инварианты, `COMPATIBILITY.md` §5.4 | Выполнено, CI зелёный (`2af2559`) |
 | 6b. Сборка и распространение | Координаты `magma-api`, Maven Local, проверка состава JAR, внешний потребитель | Реализовано в ветке `magma/stage6-build-distribution`; результаты CI — см. раздел ниже |
 | 6. Тесты совместимости | R1–R4, parity-тесты, корпус модов | Не начат |
 | 7. Minecraft 26.2 | Game provider и smoke-тест (R6) | Не начат |
@@ -116,9 +116,10 @@
 - [x] S7-2: исправлена документация по `SUGGESTS magma-api`.
 - [x] Smoke-мод в клиенте проверяет согласованность Magma и загрузчика и наличие Fabric API модов.
 
-Ожидает CI (не подтверждено до получения логов):
-- [ ] `MagmaIntegrationTest` и остальные unit-тесты на Java 21 и 25.
-- [ ] `client_test`: маркер `MAGMA_RUNTIME_SMOKE: PASSED` с новыми инвариантами.
+Подтверждено в CI на `2af2559` (run `47618426359`):
+- [x] `:test` (включая `MagmaIntegrationTest`) и сборка на Java 21 и 25 — `BUILD SUCCESSFUL`.
+- [x] `client_test`: `MAGMA_RUNTIME_SMOKE: PASSED (events=1, mods=93, fabricModules=88, environment=CLIENT, development=false)`.
+- [x] `distribution` и `reproducible` — зелёные (без изменений относительно этапа 6b).
 
 Не проверено и не заявляется: Minecraft 26.2, серверное окружение, сторонние моды из реального корпуса (R3),
 dev-запуск `runClient`.

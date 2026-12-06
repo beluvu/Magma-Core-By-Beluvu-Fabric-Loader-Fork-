@@ -206,7 +206,7 @@ Entrypoint `magma:resolution` не вводится: мод ещё не може
 - `magma-api` не является Fabric-модом: у библиотеки нет `fabric.mod.json`, и загрузчик не регистрирует её как мод.
   Поэтому объявлять `magma-api` в `depends` или `suggests` бесполезно: запись никогда не выполнится, а `SUGGESTS`
   будет давать информационную строку при каждом запуске. Мод подключает API как `compileOnly` и проверяет
-  `Magma.isAvailable()`. Так мод работает и без Magma Core (проверено на уровне загрузчика, `ROADMAP.md`, этап 7a).
+  `Magma.isAvailable()`. Такой мод работает и без Magma Core: загрузчик не падает без `magma-api` (`COMPATIBILITY.md`, раздел 5.4, S7-1).
 
 ## 9. Открытые вопросы
 
