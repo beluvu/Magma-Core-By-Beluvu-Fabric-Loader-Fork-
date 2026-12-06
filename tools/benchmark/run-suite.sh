@@ -3,7 +3,7 @@
 # Usage: run-suite.sh <upstream-dir> <out-dir> [runs]
 # Run 1 of each variant is "cold"; runs 2..N are "warm" (Gradle, Loom and OS caches populated).
 set -uo pipefail
-UPSTREAM="$1"; OUT="$2"; RUNS="${3:-5}"
+UPSTREAM="$1"; OUT="$(realpath -m "$2")"; RUNS="${3:-5}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 mkdir -p "$OUT"
 

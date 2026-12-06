@@ -2,7 +2,7 @@
 # Stage 9: one client run of a variant. Usage: run-once.sh <variant> <project-dir> <run-index> <out-dir> <magma-root>
 # Writes <out>/<variant>-<run>.log, .csv and .gc.log. Exit status is the Gradle status.
 set -uo pipefail
-VARIANT="$1"; DIR="$2"; RUN="$3"; OUT="$4"; ROOT="$5"
+VARIANT="$1"; DIR="$2"; RUN="$3"; OUT="$(realpath -m "$4")"; ROOT="$5"
 mkdir -p "$OUT"
 GC="$OUT/$VARIANT-$RUN.gc.log"
 rm -f "$GC"
