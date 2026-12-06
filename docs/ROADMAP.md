@@ -14,6 +14,7 @@
 | 4. Решение по `CONFLICTS` | Диагностика `CONFLICTS`, `RECOMMENDS`, `SUGGESTS` | Выполнено: `CONFLICTS` остаётся мягким (вариант A), см. `DEPENDENCY_SYSTEM.md` |
 | 5r. Runtime-интеграция API | Проверка API в настоящем клиенте, smoke-мод | Выполнено (CI `client_test`), см. `ARCHITECTURE.md` §9 |
 | 5. Magma API v0 | Реализация `io.github.magma.api` (отчёты, метаданные) | Не начат |
+| 8a. Сторонние моды | Mod Menu и fabric-language-kotlin в клиенте, сравнение с upstream | Выполнено частично, CI зелёный, см. `THIRD_PARTY_TESTING.md` |
 | 7a. Совместимость и платформа | Аудит, загрузка без `magma-api`, runtime-инварианты, `COMPATIBILITY.md` §5.4 | Выполнено, CI зелёный (`2af2559`) |
 | 6b. Сборка и распространение | Координаты `magma-api`, Maven Local, проверка состава JAR, внешний потребитель | Реализовано в ветке `magma/stage6-build-distribution`; результаты CI — см. раздел ниже |
 | 6. Тесты совместимости | R1–R4, parity-тесты, корпус модов | Не начат |
@@ -123,6 +124,15 @@
 
 Не проверено и не заявляется: Minecraft 26.2, серверное окружение, сторонние моды из реального корпуса (R3),
 dev-запуск `runClient`.
+
+## Этап 8a — сторонние моды
+
+Ветка `magma/stage8-third-party-compatibility` от `magma/stage7-compatibility`. Подробности — `THIRD_PARTY_TESTING.md`.
+
+- [x] Аудит и список кандидатов с лицензиями (Mod Menu MIT, fabric-language-kotlin Apache-2.0; Cloth Config исключён: лицензия не подтверждена).
+- [x] Mod Menu 7.2.2 и fabric-language-kotlin 1.10.20+kotlin.1.9.24 загружены в клиенте; проверки версии, лицензии, зависимостей и entrypoints (`THIRD_PARTY ... PASSED`).
+- [x] Сравнение с upstream `cb9523b`: 106 модов в обоих, наборы идентичны (`upstream_compare`).
+- [ ] Категории «mixin» и «optional-зависимости» не покрыты сторонними модами.
 
 ## Этап 3b — отчёт о разрешении
 
