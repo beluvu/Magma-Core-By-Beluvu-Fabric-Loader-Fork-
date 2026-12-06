@@ -78,3 +78,33 @@ jobs:
       - uses: gradle/actions/wrapper-validation@v4
       - name: Rebuild magma-api twice and compare
         run: bash tools/check-reproducible.sh
+
+  # Stage 8: the same third-party test client on upstream Fabric Loader (base commit cb9523b). Compares the
+  # loaded mod lists with Magma Core's client run. Existing jobs above are unchanged.
+  upstream_compare:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: FabricMC/fabric-loader
+          ref: cb9523bc29ef775c50b6aef5e43bc56927cd8e67
+          path: upstream
+      - uses: actions/setup-java@v3
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+      - name: Run the same client on upstream and compare mod lists
+        run: |
+          set -o pipefail
+          ./gradlew :minecraft:minecraft-test:runProductionAutoTestClient --stacktrace --warning-mode=fail 2>&1 | tee client-test.log
+          bash tools/compare-upstream.sh upstream client-test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Upstream comparison logs
+          path: |
+            client-test.log
+            upstream-client.log
