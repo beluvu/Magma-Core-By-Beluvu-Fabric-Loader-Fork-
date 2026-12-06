@@ -33,7 +33,7 @@ FLI = [
     ("\t\tmodCandidates = ModResolver.resolve(modCandidates, getEnvironmentType(), envDisabledMods);\n\n\t\tdumpModList(modCandidates);",
      "\t\tlong resolutionStart = StartupProfiler.begin();\n\t\tmodCandidates = ModResolver.resolve(modCandidates, getEnvironmentType(), envDisabledMods);\n\t\tStartupProfiler.phase(\"resolution\", resolutionStart);\n\n\t\tlong prepareStart = StartupProfiler.begin();\n\t\tdumpModList(modCandidates);"),
     ("\t\t// add mods\n\n\t\tfor (ModCandidateImpl mod : modCandidates) {",
-     "\t\tStartupProfiler.phase(\"setup.prepare\", prepareStart);\n\n\t\t// add mods\n\n\t\tlong addModsStart = StartupProfiler.begin();\n\t\tfor (ModCandidateImpl mod : modCandidates) {"),
+     "\t\tStartupProfiler.phase(\"setup.prepare\", prepareStart);\n\n\t\t// add mods\n\n\t\tlong addModsStart = StartupProfiler.begin();\n\n\t\tfor (ModCandidateImpl mod : modCandidates) {"),
     ("\t\t\taddMod(mod);\n\t\t}\n\n\t\tmodCandidates = null;",
      "\t\t\taddMod(mod);\n\t\t}\n\n\t\tStartupProfiler.phase(\"setup.add_mods\", addModsStart);\n\n\t\tmodCandidates = null;"),
     ("\t\t\ttry {\n\t\t\t\tinvoker.accept(container.getEntrypoint());\n\t\t\t} catch (Throwable t) {",

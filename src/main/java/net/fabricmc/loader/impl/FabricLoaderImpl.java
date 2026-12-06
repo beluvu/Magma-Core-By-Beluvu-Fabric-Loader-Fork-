@@ -298,6 +298,7 @@ public final class FabricLoaderImpl extends net.fabricmc.loader.FabricLoader {
 		// add mods
 
 		long addModsStart = StartupProfiler.begin();
+
 		for (ModCandidateImpl mod : modCandidates) {
 			if (!mod.hasPath() && !mod.isBuiltin()) {
 				try {
