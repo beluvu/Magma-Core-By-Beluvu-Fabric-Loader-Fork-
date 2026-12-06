@@ -293,6 +293,113 @@ public class ModResolverTest {
 		Assertions.assertTrue(solution.isModLoaded("b"));
 	}
 
+	@Test
+	public void testConflictsDoesNotBlockLoading() throws ModResolutionException, VersionParsingException {
+		// CONFLICTS (v1 "conflicts") is not encoded in the SAT formula: both mods must still load
+		ModCandidateImpl aMod = createMod(MockV1ModMetadata.builder("a", "1.0.0")
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.CONFLICTS, "b", Arrays.asList("*"))));
+		ModCandidateImpl bMod = createMod(MockV1ModMetadata.builder("b", "1.0.0"));
+
+		List<ModCandidateImpl> modCandidates = new ArrayList<>();
+		discoverMod(modCandidates, aMod);
+		discoverMod(modCandidates, bMod);
+
+		Solution solution = solveMods(modCandidates);
+		Assertions.assertTrue(solution.isModLoaded("a"));
+		Assertions.assertTrue(solution.isModLoaded("b"));
+	}
+
+	@Test
+	public void testMultipleConflictsDoNotBlockLoading() throws ModResolutionException, VersionParsingException {
+		ModCandidateImpl aMod = createMod(MockV1ModMetadata.builder("a", "1.0.0")
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.CONFLICTS, "b", Arrays.asList("*")))
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.CONFLICTS, "c", Arrays.asList(">=1.0.0"))));
+		ModCandidateImpl bMod = createMod(MockV1ModMetadata.builder("b", "1.0.0"));
+		ModCandidateImpl cMod = createMod(MockV1ModMetadata.builder("c", "2.0.0"));
+
+		List<ModCandidateImpl> modCandidates = new ArrayList<>();
+		discoverMod(modCandidates, aMod);
+		discoverMod(modCandidates, bMod);
+		discoverMod(modCandidates, cMod);
+
+		Solution solution = solveMods(modCandidates);
+		Assertions.assertTrue(solution.isModLoaded("a"));
+		Assertions.assertTrue(solution.isModLoaded("b"));
+		Assertions.assertTrue(solution.isModLoaded("c"));
+	}
+
+	@Test
+	public void testBreaksBlocksLoadingWhenOnlyMatchingVersionPresent() {
+		// BREAKS is a hard negative constraint: a root mod that breaks the only present version cannot be solved
+		ModCandidateImpl aMod = createMod(MockV1ModMetadata.builder("a", "2.0.0"));
+		ModCandidateImpl bMod = createMod(MockV1ModMetadata.builder("b", "1.0.0")
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.BREAKS, "a", Arrays.asList(">=2.0.0"))));
+
+		List<ModCandidateImpl> modCandidates = new ArrayList<>();
+		discoverMod(modCandidates, aMod);
+		discoverMod(modCandidates, bMod);
+
+		Assertions.assertThrows(ModResolutionException.class, () -> solveMods(modCandidates));
+	}
+
+	@Test
+	public void testDependsVersionMismatchThrows() {
+		ModCandidateImpl aMod = createMod(MockV1ModMetadata.builder("a", "1.0.0"));
+		ModCandidateImpl bMod = createMod(MockV1ModMetadata.builder("b", "1.0.0")
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.DEPENDS, "a", Arrays.asList(">=2.0.0"))));
+
+		List<ModCandidateImpl> modCandidates = new ArrayList<>();
+		discoverMod(modCandidates, aMod);
+		discoverMod(modCandidates, bMod);
+
+		Assertions.assertThrows(ModResolutionException.class, () -> solveMods(modCandidates));
+	}
+
+	@Test
+	public void testMissingDependencyThrows() {
+		ModCandidateImpl bMod = createMod(MockV1ModMetadata.builder("b", "1.0.0")
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.DEPENDS, "absent", Arrays.asList("*"))));
+
+		List<ModCandidateImpl> modCandidates = new ArrayList<>();
+		discoverMod(modCandidates, bMod);
+
+		Assertions.assertThrows(ModResolutionException.class, () -> solveMods(modCandidates));
+	}
+
+	@Test
+	public void testConflictsAndBreaksOnSamePairDiffer() {
+		// same pair of mods: CONFLICTS only reports, BREAKS fails resolution
+		ModCandidateImpl aConflicts = createMod(MockV1ModMetadata.builder("a", "1.0.0")
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.CONFLICTS, "b", Arrays.asList("*"))));
+		ModCandidateImpl bMod = createMod(MockV1ModMetadata.builder("b", "1.0.0"));
+
+		List<ModCandidateImpl> conflictCandidates = new ArrayList<>();
+		discoverMod(conflictCandidates, aConflicts);
+		discoverMod(conflictCandidates, bMod);
+
+		Solution solution = assertDoesNotThrowSolve(conflictCandidates);
+		Assertions.assertTrue(solution.isModLoaded("a"));
+		Assertions.assertTrue(solution.isModLoaded("b"));
+
+		ModCandidateImpl aBreaks = createMod(MockV1ModMetadata.builder("a", "1.0.0")
+				.addDependency(new ModDependencyImpl(ModDependency.Kind.BREAKS, "b", Arrays.asList("*"))));
+		ModCandidateImpl bMod2 = createMod(MockV1ModMetadata.builder("b", "1.0.0"));
+
+		List<ModCandidateImpl> breakCandidates = new ArrayList<>();
+		discoverMod(breakCandidates, aBreaks);
+		discoverMod(breakCandidates, bMod2);
+
+		Assertions.assertThrows(ModResolutionException.class, () -> solveMods(breakCandidates));
+	}
+
+	private static Solution assertDoesNotThrowSolve(List<ModCandidateImpl> modCandidates) {
+		try {
+			return solveMods(modCandidates);
+		} catch (ModResolutionException e) {
+			throw new AssertionError("resolution must not fail", e);
+		}
+	}
+
 	private static Solution solveMods(List<ModCandidateImpl> modCandidates) throws ModResolutionException {
 		modCandidates = ModResolver.resolve(modCandidates, EnvType.CLIENT, Collections.emptyMap());
 
