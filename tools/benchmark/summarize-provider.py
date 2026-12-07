@@ -26,6 +26,8 @@ NESTED = [  # inside the parents above; never added to the top-level sum
     ("game.patch.EntrypointPatchFML125", "  inside locate_entrypoints: EntrypointPatchFML125"),
     ("game.patch.TinyFDPatch", "  inside locate_entrypoints: TinyFDPatch"),
     ("game.patches.add_classes", "  inside locate_entrypoints: writing patched classes (ClassWriter)"),
+    ("game.log_handler.load_class", "  inside log handler setup: loading the handler class into the target loader"),
+    ("game.log_handler.init", "  inside log handler setup: instantiating the handler and Log.init"),
 ]
 TOTAL = ("knot.provider_initialize", "provider.initialize (total, from Knot)")
 VARIANTS = ("magma", "upstream")
@@ -49,7 +51,9 @@ def fmt(x):
 def stat_row(label, variant, metric):
     cold, warm = series(variant, metric)
     if not warm:
-        return f"| {label} | {variant} | — | нет значений |"
+        if cold is None:
+            return f"| {label} | {variant} | — | нет значений |"
+        return f"| {label} | {variant} | {fmt(cold)} | не выполнялось в тёплых запусках |"
     s = describe(warm)
     cold_s = fmt(cold) if cold is not None else "—"
     return (f"| {label} | {variant} | {cold_s} | {fmt(s['median'])} (mean {fmt(s['mean'])}, σ {fmt(s['sd'])}, "

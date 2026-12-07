@@ -432,12 +432,16 @@ public class MinecraftGameProvider implements GameProvider {
 
 			if (useTargetCl) {
 				Thread.currentThread().setContextClassLoader(launcher.getTargetClassLoader());
+				long loadStart = StartupProfiler.begin();
 				logHandlerCls = launcher.loadIntoTarget(logHandlerClsName);
+				StartupProfiler.phase("game.log_handler.load_class", loadStart);
 			} else {
 				logHandlerCls = Class.forName(logHandlerClsName);
 			}
 
+			long initStart = StartupProfiler.begin();
 			Log.init((LogHandler) logHandlerCls.getConstructor().newInstance());
+			StartupProfiler.phase("game.log_handler.init", initStart);
 			Thread.currentThread().setContextClassLoader(prevCl);
 		} catch (ReflectiveOperationException e) {
 			throw new RuntimeException(e);
