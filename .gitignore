@@ -34,3 +34,4 @@
 !/tools
 /tools/consumer-check/.gradle
 /tools/consumer-check/build
+__pycache__/
