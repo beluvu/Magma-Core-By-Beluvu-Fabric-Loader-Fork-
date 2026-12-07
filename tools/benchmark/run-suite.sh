@@ -44,6 +44,8 @@ cat "$OUT/summary.md"
 } > "$OUT/startup-all.csv"
 python3 "$ROOT/tools/benchmark/summarize-startup.py" "$OUT/startup-all.csv" > "$OUT/startup-summary.md"
 echo; echo "## Stage 11: loader and entrypoint timings (profiling on)"; cat "$OUT/startup-summary.md"
+python3 "$ROOT/tools/benchmark/summarize-provider.py" "$OUT/startup-all.csv" > "$OUT/provider-summary.md"
+echo; echo "## Stage 12: provider.initialize breakdown (profiling on)"; cat "$OUT/provider-summary.md"
 
 echo; echo "## Stage 11: tree parity and profiling neutrality"
 python3 "$ROOT/tools/benchmark/check-tree-parity.py" "$OUT/magma-1.log" "$OUT/upstream-1.log" "$OUT/magma-plain-1.log" "$OUT/magma-asis-1.log" || fail=1

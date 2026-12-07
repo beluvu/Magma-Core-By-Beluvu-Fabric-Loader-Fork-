@@ -50,6 +50,7 @@ import net.fabricmc.loader.impl.game.minecraft.patch.TinyFDPatch;
 import net.fabricmc.loader.impl.game.patch.GameTransformer;
 import net.fabricmc.loader.impl.launch.FabricLauncher;
 import net.fabricmc.loader.impl.launch.MappingConfiguration;
+import net.fabricmc.loader.impl.magma.StartupProfiler;
 import net.fabricmc.loader.impl.metadata.BuiltinModMetadata;
 import net.fabricmc.loader.impl.metadata.ModDependencyImpl;
 import net.fabricmc.loader.impl.util.Arguments;
@@ -319,7 +320,11 @@ public class MinecraftGameProvider implements GameProvider {
 		launcher.setValidParentClassPath(validParentClassPath);
 
 		MappingConfiguration config = launcher.getMappingConfiguration();
+
+		long runtimeNsStart = StartupProfiler.begin();
 		String runtimeNs = config.getRuntimeNamespace();
+		StartupProfiler.phase("game.initialize.runtime_namespace", runtimeNsStart);
+		long namespaceStart = StartupProfiler.begin();
 		String gameNs = System.getProperty(SystemProperties.GAME_MAPPING_NAMESPACE);
 
 		if (gameNs == null) {
@@ -340,6 +345,8 @@ public class MinecraftGameProvider implements GameProvider {
 		}
 
 		Log.debug(LogCategory.GAME_PROVIDER, "namespace detection result: game=%s runtime=%s mod-default=%s", gameNs, runtimeNs, config.getDefaultModDistributionNamespace());
+
+		StartupProfiler.phase("game.initialize.namespace_detection", namespaceStart);
 
 		if (!gameNs.equals(runtimeNs)) { // game is obfuscated / in another namespace -> remap
 			Map<String, Path> obfJars = new HashMap<>(3);
@@ -364,11 +371,13 @@ public class MinecraftGameProvider implements GameProvider {
 				obfJars.put("realms", realmsJar);
 			}
 
+			long deobfStart = StartupProfiler.begin();
 			obfJars = GameProviderHelper.deobfuscate(obfJars,
 					gameNs,
 					getGameId(), getNormalizedGameVersion(),
 					getLaunchDirectory(),
 					launcher);
+			StartupProfiler.phase("game.initialize.deobfuscate", deobfStart);
 
 			for (int i = 0; i < gameJars.size(); i++) {
 				Path newJar = obfJars.get(names[i]);
@@ -379,6 +388,8 @@ public class MinecraftGameProvider implements GameProvider {
 
 			realmsJar = obfJars.get("realms");
 		}
+
+		long logJarsStart = StartupProfiler.begin();
 
 		// Load the logger libraries on the platform CL when in a unit test
 		if (!logJars.isEmpty() && !Boolean.getBoolean(SystemProperties.UNIT_TEST)) {
@@ -391,9 +402,15 @@ public class MinecraftGameProvider implements GameProvider {
 			}
 		}
 
-		setupLogHandler(launcher, true);
+		StartupProfiler.phase("game.initialize.log_jars", logJarsStart);
 
+		long logHandlerStart = StartupProfiler.begin();
+		setupLogHandler(launcher, true);
+		StartupProfiler.phase("game.initialize.log_handler", logHandlerStart);
+
+		long locateStart = StartupProfiler.begin();
 		transformer.locateEntrypoints(launcher, gameJars);
+		StartupProfiler.phase("game.initialize.locate_entrypoints", locateStart);
 	}
 
 	private void setupLogHandler(FabricLauncher launcher, boolean useTargetCl) {

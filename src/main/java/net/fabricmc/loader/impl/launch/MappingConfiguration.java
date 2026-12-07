@@ -39,6 +39,7 @@ import java.util.zip.ZipFile;
 import org.jetbrains.annotations.Nullable;
 
 import net.fabricmc.loader.impl.FabricLoaderImpl;
+import net.fabricmc.loader.impl.magma.StartupProfiler;
 import net.fabricmc.loader.impl.util.ManifestUtil;
 import net.fabricmc.loader.impl.util.SystemProperties;
 import net.fabricmc.loader.impl.util.log.Log;
@@ -167,6 +168,7 @@ public final class MappingConfiguration {
 	private void initializeMappings(boolean metaOnly) {
 		if (initializedMappings || initializedMetadata && metaOnly) return;
 
+		long mappingsStart = StartupProfiler.begin();
 		long time = System.nanoTime();
 		MappingSource source = getMappingSource();
 		MappingVisitor out;
@@ -219,6 +221,8 @@ public final class MappingConfiguration {
 			namespaces.add(mappings.getSrcNamespace());
 			namespaces.addAll(mappings.getDstNamespaces());
 		}
+
+		if (StartupProfiler.ENABLED) StartupProfiler.phase(metaOnly ? "mappings.read_meta" : "mappings.read_full", mappingsStart);
 
 		Log.debug(LogCategory.MAPPINGS, "Loading mappings%s took %.2f ms", (metaOnly ? " (meta only)" : ""), (System.nanoTime() - time) * 1e-6);
 

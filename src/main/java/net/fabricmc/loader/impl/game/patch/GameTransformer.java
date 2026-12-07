@@ -31,6 +31,7 @@ import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.tree.ClassNode;
 
 import net.fabricmc.loader.impl.launch.FabricLauncher;
+import net.fabricmc.loader.impl.magma.StartupProfiler;
 import net.fabricmc.loader.impl.util.ExceptionUtil;
 import net.fabricmc.loader.impl.util.LoaderUtil;
 import net.fabricmc.loader.impl.util.SimpleClassPath;
@@ -79,12 +80,18 @@ public class GameTransformer {
 			};
 
 			for (GamePatch patch : patches) {
+				long patchStart = StartupProfiler.begin();
 				patch.process(launcher, classSource, classNode -> patchedClassNodes.put(classNode.name, classNode));
+				if (StartupProfiler.ENABLED) StartupProfiler.phase("game.patch." + patch.getClass().getSimpleName(), patchStart);
 			}
+
+			long addClassesStart = StartupProfiler.begin();
 
 			for (ClassNode patchedClassNode : patchedClassNodes.values()) {
 				addPatchedClass(patchedClassNode);
 			}
+
+			StartupProfiler.phase("game.patches.add_classes", addClassesStart);
 		} catch (IOException e) {
 			throw ExceptionUtil.wrap(e);
 		}
