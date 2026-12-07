@@ -128,6 +128,8 @@ LOG_FILES = {
     LOG4J_FILE: [
         ("import net.fabricmc.loader.impl.util.ManifestUtil;\n",
          LOG_IMPORT + "import net.fabricmc.loader.impl.util.ManifestUtil;\n"),
+        ("\t\t\tcategory.data = ret = LogManager.getLogger(category.toString());\n",
+         "\t\t\tlong getLoggerStart = StartupProfiler.begin();\n\t\t\tcategory.data = ret = LogManager.getLogger(category.toString());\n\t\t\tStartupProfiler.phase(\"log4j.get_logger\", getLoggerStart);\n"),
         ("\tstatic {\n\t\tif (needsLookupRemoval()) {\n\t\t\tpatchJndi();\n\t\t} else {\n",
          "\tstatic {\n\t\tlong manifestStart = StartupProfiler.begin();\n\t\tboolean needsRemoval = needsLookupRemoval();\n\t\tStartupProfiler.phase(\"log4j.static.manifest_check\", manifestStart);\n\n\t\tif (needsRemoval) {\n\t\t\tlong jndiStart = StartupProfiler.begin();\n\t\t\tpatchJndi();\n\t\t\tStartupProfiler.phase(\"log4j.static.patch_jndi\", jndiStart);\n\t\t} else {\n"),
         ("\tprivate static void patchJndi() {\n\t\tLoggerContext context = LogManager.getContext(false);\n",
@@ -139,7 +141,7 @@ LOG_FILES = {
         ("import java.util.IllegalFormatException;\n",
          "import java.util.IllegalFormatException;\n\n" + LOG_IMPORT.rstrip("\n") + "\n"),
         ("\t\tif (oldHandler instanceof BuiltinLogHandler) {\n\t\t\t((BuiltinLogHandler) oldHandler).replay(handler);\n\t\t}\n",
-         "\t\tlong replayStart = StartupProfiler.begin();\n\t\tif (oldHandler instanceof BuiltinLogHandler) {\n\t\t\t((BuiltinLogHandler) oldHandler).replay(handler);\n\t\t}\n\t\tStartupProfiler.phase(\"log.replay\", replayStart);\n"),
+         "\t\tlong replayStart = StartupProfiler.begin();\n\n\t\tif (oldHandler instanceof BuiltinLogHandler) {\n\t\t\t((BuiltinLogHandler) oldHandler).replay(handler);\n\t\t}\n\n\t\tStartupProfiler.phase(\"log.replay\", replayStart);\n"),
         ("\t\tLog.handler = handler;\n\t\toldHandler.close();\n",
          "\t\tLog.handler = handler;\n\t\tlong closeStart = StartupProfiler.begin();\n\t\toldHandler.close();\n\t\tStartupProfiler.phase(\"log.close_old\", closeStart);\n"),
     ],

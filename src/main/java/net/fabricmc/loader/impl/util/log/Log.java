@@ -33,9 +33,11 @@ public final class Log {
 		LogHandler oldHandler = Log.handler;
 
 		long replayStart = StartupProfiler.begin();
+
 		if (oldHandler instanceof BuiltinLogHandler) {
 			((BuiltinLogHandler) oldHandler).replay(handler);
 		}
+
 		StartupProfiler.phase("log.replay", replayStart);
 
 		Log.handler = handler;

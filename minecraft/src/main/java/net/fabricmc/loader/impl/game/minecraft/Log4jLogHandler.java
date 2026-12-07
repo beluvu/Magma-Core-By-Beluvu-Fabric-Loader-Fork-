@@ -56,7 +56,9 @@ public final class Log4jLogHandler implements LogHandler {
 		Logger ret = (Logger) category.data;
 
 		if (ret == null) {
+			long getLoggerStart = StartupProfiler.begin();
 			category.data = ret = LogManager.getLogger(category.toString());
+			StartupProfiler.phase("log4j.get_logger", getLoggerStart);
 		}
 
 		return ret;
