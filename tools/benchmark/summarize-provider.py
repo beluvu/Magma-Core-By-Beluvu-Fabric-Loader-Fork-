@@ -28,6 +28,12 @@ NESTED = [  # inside the parents above; never added to the top-level sum
     ("game.patches.add_classes", "  inside locate_entrypoints: writing patched classes (ClassWriter)"),
     ("game.log_handler.load_class", "  inside log handler setup: loading the handler class into the target loader"),
     ("game.log_handler.init", "  inside log handler setup: instantiating the handler and Log.init"),
+    ("log4j.static.manifest_check", "    inside handler init: Log4j static init, manifest check"),
+    ("log4j.static.patch_jndi", "    inside handler init: Log4j static init, JNDI patch"),
+    ("log4j.get_context", "      inside JNDI patch: LogManager.getContext (Log4j core start)"),
+    ("log4j.remove_lookups", "      inside JNDI patch: removing substitution lookups"),
+    ("log.replay", "    inside Log.init: replay of buffered loader messages"),
+    ("log.close_old", "    inside Log.init: closing the previous handler"),
 ]
 TOTAL = ("knot.provider_initialize", "provider.initialize (total, from Knot)")
 VARIANTS = ("magma", "upstream")

@@ -119,6 +119,46 @@ def apply_game(root: pathlib.Path) -> None:
 FILES = {"launch/knot/Knot.java": KNOT, "FabricLoaderImpl.java": FLI, "discovery/ModResolver.java": MR}
 
 
+# Stage 13: probes inside the Log4j handler static initializer and Log.init replay.
+LOG4J_FILE = "minecraft/src/main/java/net/fabricmc/loader/impl/game/minecraft/Log4jLogHandler.java"
+LOG_FILE = "src/main/java/net/fabricmc/loader/impl/util/log/Log.java"
+LOG_IMPORT = "import net.fabricmc.loader.impl.magma.StartupProfiler;\n"
+
+LOG_FILES = {
+    LOG4J_FILE: [
+        ("import net.fabricmc.loader.impl.util.ManifestUtil;\n",
+         LOG_IMPORT + "import net.fabricmc.loader.impl.util.ManifestUtil;\n"),
+        ("\tstatic {\n\t\tif (needsLookupRemoval()) {\n\t\t\tpatchJndi();\n\t\t} else {\n",
+         "\tstatic {\n\t\tlong manifestStart = StartupProfiler.begin();\n\t\tboolean needsRemoval = needsLookupRemoval();\n\t\tStartupProfiler.phase(\"log4j.static.manifest_check\", manifestStart);\n\n\t\tif (needsRemoval) {\n\t\t\tlong jndiStart = StartupProfiler.begin();\n\t\t\tpatchJndi();\n\t\t\tStartupProfiler.phase(\"log4j.static.patch_jndi\", jndiStart);\n\t\t} else {\n"),
+        ("\tprivate static void patchJndi() {\n\t\tLoggerContext context = LogManager.getContext(false);\n",
+         "\tprivate static void patchJndi() {\n\t\tlong ctxStart = StartupProfiler.begin();\n\t\tLoggerContext context = LogManager.getContext(false);\n\t\tStartupProfiler.phase(\"log4j.get_context\", ctxStart);\n"),
+        ("\t\tremoveSubstitutionLookups(false);\n\t}\n",
+         "\t\tlong removeStart = StartupProfiler.begin();\n\t\tremoveSubstitutionLookups(false);\n\t\tStartupProfiler.phase(\"log4j.remove_lookups\", removeStart);\n\t}\n"),
+    ],
+    LOG_FILE: [
+        ("import java.util.IllegalFormatException;\n",
+         "import java.util.IllegalFormatException;\n\n" + LOG_IMPORT.rstrip("\n") + "\n"),
+        ("\t\tif (oldHandler instanceof BuiltinLogHandler) {\n\t\t\t((BuiltinLogHandler) oldHandler).replay(handler);\n\t\t}\n",
+         "\t\tlong replayStart = StartupProfiler.begin();\n\t\tif (oldHandler instanceof BuiltinLogHandler) {\n\t\t\t((BuiltinLogHandler) oldHandler).replay(handler);\n\t\t}\n\t\tStartupProfiler.phase(\"log.replay\", replayStart);\n"),
+        ("\t\tLog.handler = handler;\n\t\toldHandler.close();\n",
+         "\t\tLog.handler = handler;\n\t\tlong closeStart = StartupProfiler.begin();\n\t\toldHandler.close();\n\t\tStartupProfiler.phase(\"log.close_old\", closeStart);\n"),
+    ],
+}
+
+
+def apply_log(root: pathlib.Path) -> None:
+    for rel, pairs in LOG_FILES.items():
+        path = root / rel
+        text = path.read_text(encoding="utf-8")
+        for old, new in pairs:
+            count = text.count(old)
+            if count != 1:
+                raise SystemExit(f"log anchor matched {count} times in {rel}: {old[:60]!r}")
+            text = text.replace(old, new)
+        path.write_text(text, encoding="utf-8")
+    print("log handler probes applied")
+
+
 def apply(root: pathlib.Path, profiler_src: pathlib.Path) -> None:
     for rel, pairs in FILES.items():
         path = root / BASE / rel
@@ -133,6 +173,7 @@ def apply(root: pathlib.Path, profiler_src: pathlib.Path) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(profiler_src.read_text(encoding="utf-8"), encoding="utf-8")
     apply_game(root)
+    apply_log(root)
     print("startup probes applied")
 
 

@@ -33,6 +33,7 @@ import org.apache.logging.log4j.spi.LoggerContext;
 
 import net.fabricmc.loader.api.Version;
 import net.fabricmc.loader.api.VersionParsingException;
+import net.fabricmc.loader.impl.magma.StartupProfiler;
 import net.fabricmc.loader.impl.util.ManifestUtil;
 import net.fabricmc.loader.impl.util.log.Log;
 import net.fabricmc.loader.impl.util.log.LogCategory;
@@ -76,8 +77,14 @@ public final class Log4jLogHandler implements LogHandler {
 	public void close() { }
 
 	static {
-		if (needsLookupRemoval()) {
+		long manifestStart = StartupProfiler.begin();
+		boolean needsRemoval = needsLookupRemoval();
+		StartupProfiler.phase("log4j.static.manifest_check", manifestStart);
+
+		if (needsRemoval) {
+			long jndiStart = StartupProfiler.begin();
 			patchJndi();
+			StartupProfiler.phase("log4j.static.patch_jndi", jndiStart);
 		} else {
 			Log.debug(LogCategory.GAME_PROVIDER, "Log4J2 JNDI removal is unnecessary");
 		}
@@ -110,7 +117,9 @@ public final class Log4jLogHandler implements LogHandler {
 	}
 
 	private static void patchJndi() {
+		long ctxStart = StartupProfiler.begin();
 		LoggerContext context = LogManager.getContext(false);
+		StartupProfiler.phase("log4j.get_context", ctxStart);
 
 		try {
 			context.getClass().getMethod("addPropertyChangeListener", PropertyChangeListener.class).invoke(context, new PropertyChangeListener() {
@@ -125,7 +134,9 @@ public final class Log4jLogHandler implements LogHandler {
 			Log.warn(LogCategory.GAME_PROVIDER, "Can't register Log4J2 PropertyChangeListener: %s", e.toString());
 		}
 
+		long removeStart = StartupProfiler.begin();
 		removeSubstitutionLookups(false);
+		StartupProfiler.phase("log4j.remove_lookups", removeStart);
 	}
 
 	private static void removeSubstitutionLookups(boolean ignoreMissing) {

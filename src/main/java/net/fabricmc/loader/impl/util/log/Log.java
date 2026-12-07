@@ -19,6 +19,8 @@ package net.fabricmc.loader.impl.util.log;
 import java.util.Arrays;
 import java.util.IllegalFormatException;
 
+import net.fabricmc.loader.impl.magma.StartupProfiler;
+
 public final class Log {
 	public static final String NAME = "FabricLoader";
 	private static final boolean CHECK_FOR_BRACKETS = true;
@@ -30,12 +32,16 @@ public final class Log {
 
 		LogHandler oldHandler = Log.handler;
 
+		long replayStart = StartupProfiler.begin();
 		if (oldHandler instanceof BuiltinLogHandler) {
 			((BuiltinLogHandler) oldHandler).replay(handler);
 		}
+		StartupProfiler.phase("log.replay", replayStart);
 
 		Log.handler = handler;
+		long closeStart = StartupProfiler.begin();
 		oldHandler.close();
+		StartupProfiler.phase("log.close_old", closeStart);
 	}
 
 	/**
