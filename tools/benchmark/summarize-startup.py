@@ -49,6 +49,12 @@ def ms_of(v):
 def per_run(key):
     d = runs[key]
     out = {}
+    if "probe.prelaunch" in d:
+        out["jvm → preLaunch (probe)"] = float(d["probe.prelaunch"])
+    if "probe.client_init" in d:
+        out["jvm → client_init (probe)"] = float(d["probe.client_init"])
+    if "marker.init_begin" in d:
+        out["jvm → Knot.init (вне замера)"] = float(d["marker.init_begin"])
     if "probe.prelaunch" in d and "marker.init_begin" in d:
         out["window"] = float(d["probe.prelaunch"]) - float(d["marker.init_begin"])
     tops = {}
@@ -88,7 +94,9 @@ def fmt(d):
 def getter(name):
     return lambda key: per_run(key).get(name)
 
-labels = [(n, l) for n, l in TOP] + [
+labels = [("jvm → Knot.init (вне замера)", "JVM start → Knot.init, мс (только маркер)"),
+          ("jvm → preLaunch (probe)", "JVM start → preLaunch (probe), мс: сравнение с этапами 9–10"),
+          ("jvm → client_init (probe)", "JVM start → client_init (probe), мс")] + [(n, l) for n, l in TOP] + [
     ("window", "окно: init_begin → probe preLaunch (сумма + остаток)"),
     ("unmeasured", "не измерено внутри окна"),
     ("entry smoke preLaunch", "entry: MagmaRuntimeSmoke, preLaunch"),
@@ -97,7 +105,9 @@ labels = [(n, l) for n, l in TOP] + [
     ("entry client (вне окна)", "entry: client, все вызовы (после окна)"),
 ]
 
-print("| Участок | Вариант | Холодный (run 0), мс | Тёплые (runs 1..N), мс: медиана, среднее, σ, min, max | Разница Magma − upstream (медиана / среднее), мс | Welch t, p |")
+HEAD = "| Участок | Вариант | Холодный (run 0), мс | Тёплые (runs 1..N), мс: медиана, среднее, σ, min, max | Разница (медиана / среднее), мс | Welch t, p |"
+print("## Magma (identical trees) против upstream")
+print(HEAD)
 print("|---|---|---|---|---|---|")
 for name, label in labels:
     fn = getter(name)
@@ -120,6 +130,30 @@ for name, label in labels:
             res = welch(mw, uw)
             wt = f"t={res[0]:+.2f}, p={res[2]:.3f}, df={res[1]:.1f}" if res else "n/a"
         print(f"| {label} | {variant} | {c} | {w} | {diff or '—'} | {wt or '—'} |")
+print()
+print("## Стоимость smoke-мода: magma-asis (MagmaRuntimeSmoke в preLaunch и client) против magma (identical)")
+print("| Участок | Вариант | Холодный (run 0), мс | Тёплые, мс | Разница asis − identical (медиана / среднее), мс | Welch t, p |")
+print("|---|---|---|---|---|---|")
+for name, label in labels + [("entry smoke preLaunch", "entry: MagmaRuntimeSmoke, preLaunch")]:
+    fn = getter(name)
+    ac, aw = series("magma-asis", name, fn)
+    mc, mw = series("magma", name, fn)
+    if not aw and not ac:
+        continue
+    for variant, cold, warm in (("magma-asis", ac, aw), ("magma", mc, mw)):
+        if not warm and not cold:
+            print(f"| {label} | {variant} | нет | — | — | — |")
+            continue
+        c = f"{cold[0]:.1f}" if cold else "—"
+        w = fmt(describe(warm)) if warm else "—"
+        diff = wt = "—"
+        if variant == "magma-asis" and aw and mw:
+            diff = f"{describe(aw)['median'] - describe(mw)['median']:+.1f} / {describe(aw)['mean'] - describe(mw)['mean']:+.1f}"
+            res = welch(aw, mw)
+            wt = f"t={res[0]:+.2f}, p={res[2]:.3f}, df={res[1]:.1f}" if res else "n/a"
+        print(f"| {label} | {variant} | {c} | {w} | {diff} | {wt} |")
+print()
+print("Примечание: при множестве сравнений одно значение p < 0,05 ожидаемо и без эффекта; интерпретируются группы, а не отдельные строки.")
 print()
 
 print("Конфигурации (BENCH: env, одно значение на вариант, по всем запускам):")

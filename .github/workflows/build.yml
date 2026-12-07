@@ -130,7 +130,7 @@ jobs:
           distribution: 'temurin'
           java-version: '25'
       - name: Run alternating benchmark (magma vs upstream)
-        run: bash tools/benchmark/run-suite.sh upstream benchmark-results 5
+        run: bash tools/benchmark/run-suite.sh upstream benchmark-results 10
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -30,8 +30,18 @@ if m_mods and u_mods:
 me, ue = env_settings(magma), env_settings(upstream)
 check(me is not None and ue is not None, "BENCH: env line present in both runs")
 if me and ue:
-    for key in ("java", "processors", "max_heap_mb", "jvm_args"):
+    def normalise(value):
+        # the two trees live in different directories, so the jar paths differ; compare jar names and order instead
+        out = []
+        for arg in (value or "").split(" "):
+            if arg.startswith("-Dfabric.addMods="):
+                arg = "-Dfabric.addMods=" + ":".join(j.rsplit("/", 1)[-1] for j in arg.split("=", 1)[1].split(":"))
+            out.append(arg)
+        return " ".join(out)
+    for key in ("java", "processors", "max_heap_mb"):
         check(me.get(key) == ue.get(key), f"{key} identical: magma={me.get(key)!r} upstream={ue.get(key)!r}")
+    check(normalise(me.get("jvm_args")) == normalise(ue.get("jvm_args")),
+          "jvm_args identical (test-mod jar paths compared by file name)")
     print(f"INFO classpath_entries: magma={me.get('classpath_entries')} upstream={ue.get('classpath_entries')}")
 
 me_calls, ue_calls = count_entry_calls(magma), count_entry_calls(upstream)
