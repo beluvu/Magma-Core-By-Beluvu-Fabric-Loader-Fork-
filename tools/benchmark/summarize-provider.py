@@ -32,6 +32,7 @@ NESTED = [  # inside the parents above; never added to the top-level sum
     ("log4j.static.patch_jndi", "    inside handler init: Log4j static init, JNDI patch"),
     ("log4j.get_context", "      inside JNDI patch: LogManager.getContext (Log4j core start)"),
     ("log4j.remove_lookups", "      inside JNDI patch: removing substitution lookups"),
+    ("log4j.get_logger", "      inside replay: first LogManager.getLogger (Log4j core start)"),
     ("log.replay", "    inside Log.init: replay of buffered loader messages"),
     ("log.close_old", "    inside Log.init: closing the previous handler"),
 ]
