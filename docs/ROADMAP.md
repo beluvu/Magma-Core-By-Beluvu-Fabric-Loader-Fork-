@@ -15,6 +15,7 @@
 | 5r. Runtime-интеграция API | Проверка API в настоящем клиенте, smoke-мод | Выполнено (CI `client_test`), см. `ARCHITECTURE.md` §9 |
 | 5. Magma API v0 | Реализация `io.github.magma.api` (отчёты, метаданные) | Не начат |
 | 11. Глубокое профилирование запуска | Регионы Knot и загрузчика разбиты на измеряемые участки; identical-деревья Magma и upstream; 10 тёплых запусков на вариант | Выполнено измерением, CI `47720421571` зелёный, см. `PERFORMANCE_STAGE11.md`; ускорений не заявлено |
+| 12. Профилирование provider.initialize | Карта `provider.initialize`, пробы внутри него (маппинги, log handler, locateEntrypoints), identical-деревья, 10 тёплых запусков | Выполнено измерением, CI зелёный, см. `PERFORMANCE_STAGE12.md`; ускорений не заявлено, главный кандидат — конструктор log handler (~527 мс) |
 | 10. Профилирование фаз запуска | Фазы загрузчика внутри JVM за флагом `-Dmagma.benchmark.startup`, сравнение с upstream по общему времени | Выполнено измерением, CI зелёный, см. `PERFORMANCE_STAGE10.md` |
 | 9. Аудит производительности | Замер фаз внутри JVM (`BenchmarkProbe`), сравнение с upstream, предложения P1–P4 | Базовый замер выполнен (CI `47647519487`); ускорений не найдено, оптимизации не реализованы, см. `PERFORMANCE_AUDIT.md` |
 | 8a. Сторонние моды | Mod Menu и fabric-language-kotlin в клиенте, сравнение с upstream | Выполнено частично, CI зелёный, см. `THIRD_PARTY_TESTING.md` |
@@ -173,6 +174,16 @@ dev-запуск `runClient`.
 - [x] Результат: окно Magma и upstream не различаются (1379 против 1367 мс, медиана, p = 0.77); готовность клиента — (6518 против 6405 мс, p = 0.92).
 - [x] Единственные строки с p < 0.05 (`createGameProvider`, `setup.prepare`) имеют малую величину и не интерпретируются как ускорение.
 - [ ] Кандидаты для этапа 12 (только измерения): `provider.initialize` (около 530 мс), Mixin bootstrap (около 209 мс), discovery (около 110 мс), первый preLaunch entrypoint (около 380 мс, код тестового мода).
+
+## Этап 12 — профилирование provider.initialize
+
+Ветка `magma/stage12-provider-profiling`. Подробности — `PERFORMANCE_STAGE12.md`.
+
+- [x] Карта `provider.initialize`: runtime namespace (вкл. полное чтение маппингов), namespace detection, deobfuscation, log jars, log handler, locateEntrypoints (по патчам).
+- [x] Пробы за флагом, по умолчанию выключено; upstream получает те же пробы через `startup_probes.py`.
+- [x] Два независимых run: без значимой разницы Magma и upstream по `provider.initialize` (p = 0.86 и p = 0.17, разный знак).
+- [x] Самая дорогая операция: конструктор log handler, около 527 мс тёплого запуска (около 67 %).
+- [ ] Этап 13 (только после разбиения конструктора log handler): кандидаты A–E в `PERFORMANCE_STAGE12.md`, раздел 7.
 
 ## Этап 3b — отчёт о разрешении
 
