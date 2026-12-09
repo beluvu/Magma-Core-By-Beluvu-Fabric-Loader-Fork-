@@ -1,6 +1,7 @@
 # Сборка Magma Core для Minecraft 1.20.2 и публикация в GitHub Release.
 # Запускается на ветке release/magma-1.20.2 и вручную. Выпускает только jar и installer-json,
-# профиль для лаунчера будет добавлен отдельно после проверки. Ветка build.yml не меняется.
+# installer-json берётся из закоммиченного src/main/resources/fabric-installer.json: задача generateInstallerJson
+# падает на валидации Gradle 9 (отдельная проблема, см. отчёт). Ветка build.yml не меняется.
 name: Release Magma Core 1.20.2
 
 on:
@@ -21,8 +22,8 @@ jobs:
           distribution: 'temurin'
           java-version: '25'
       - uses: gradle/actions/wrapper-validation@v4
-      - name: Build Magma Core jar and installer metadata
-        run: ./gradlew build generateInstallerJson --stacktrace --warning-mode fail
+      - name: Build Magma Core jar
+        run: ./gradlew build --stacktrace --warning-mode fail
       - name: Collect release files
         run: |
           mkdir -p release
