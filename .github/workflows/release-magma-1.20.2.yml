@@ -24,11 +24,18 @@ jobs:
       - uses: gradle/actions/wrapper-validation@v4
       - name: Build Magma Core jar
         run: ./gradlew build --stacktrace --warning-mode fail
+      - name: Dump runtime dependency tree
+        run: |
+          ./gradlew :dependencies --configuration runtimeClasspath > runtime-deps.txt 2>&1 || true
+          ./gradlew :dependencies --configuration runtimeClasspath --console=plain >> runtime-deps.txt 2>&1 || true
+          ./gradlew dependencies --write-locks --dry-run > /dev/null 2>&1 || true
+          cat runtime-deps.txt | head -200
       - name: Collect release files
         run: |
           mkdir -p release
           cp build/libs/*.jar release/
           cp src/main/resources/fabric-installer.json release/magma-installer-1.20.2.json
+          cp runtime-deps.txt release/runtime-deps-1.20.2.txt
           cd release && sha256sum * > SHA256SUMS.txt && ls -la
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
